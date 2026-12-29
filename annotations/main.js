@@ -2355,6 +2355,11 @@ const messages = {
   '正在读取 {done} / {total} 篇笔记': 'Reading {done} of {total} notes',
   '{files} 篇笔记 · {count} 条标注': '{files} notes · {count} annotations',
   '加载更多': 'Load more',
+  '多选': 'Select',
+  '退出多选': 'Done',
+  '选择摘录：{quote}': 'Select excerpt: {quote}',
+  '已选 {selected} / 匹配 {count}': '{selected} selected / {count} matches',
+  '导出所选（{count}）': 'Export selected ({count})',
   '看上下文': 'Show context',
   '收起': 'Collapse',
   '此处无法预览上下文，请定位原文。': 'Context unavailable. Go to the source passage.',
@@ -2420,7 +2425,7 @@ async function scanNotes(plugin, selected, isOpen, progress) {
 
 function registerReview(plugin) {
   const { button, checkSource } = annotationLinked;
-  const { Modal, Notice } = require('obsidian');
+  const { Menu, Modal, Notice } = require('obsidian');
   const { app } = plugin;
   const t = (source, params) => plugin.t(source, params);
   const notice = error => new Notice(t(error.message || '未能操作标注，请重新打开当前笔记。'));
@@ -2457,9 +2462,22 @@ function registerReview(plugin) {
       if (!opened(this)) throw new Error('来源笔记已变化，请重新回顾。');
     }
 
-    async copy(anchor, context, records, plain) {
-      await this.checkSource(context);
-      const text = plain ? records.map(r => [r.text, r.note].filter(Boolean).join('\n')).join('\n\n') : excerpt(context, records, '');
+    async collection(matches, path, plain = false) {
+      const sections = [], at = new Date().toISOString();
+      for (const {source, records} of matches) {
+        await this.checkSource(source);
+        sections.push(plain ? records.map(r => [r.text, r.note].filter(Boolean).join('\n')).join('\n\n') : excerpt(source, records, path, at));
+      }
+      return sections.join(plain ? '\n\n' : '\n---\n\n');
+    }
+
+    copy(anchor, source, records, plain) {
+      return this.copyCollection(anchor, [{source, records}], plain);
+    }
+
+    async copyCollection(anchor, matches, plain) {
+      const text = await this.collection(matches, '', plain);
+      if (!opened(this)) return;
       await anchor.ownerDocument.defaultView.navigator.clipboard.writeText(text);
       new Notice(t('已复制到剪贴板。'));
     }
@@ -2512,17 +2530,10 @@ function registerReview(plugin) {
 
     async exportTopic(matches) {
       const path = plugin.uniqueExcerptPath(t('墨读专题摘录'));
-      const at = new Date().toISOString();
-      const sections = [];
-      let count = 0;
-      for (const {source, records} of matches) {
-        await checkSource(plugin, source);
-        if (!opened(this)) return;
-        sections.push(excerpt(source, records, path, at));
-        count += records.length;
-      }
-      if (!count) return;
-      const file = await app.vault.create(path, sections.join('\n---\n\n'));
+      const count = matches.reduce((sum, match) => sum + match.records.length, 0);
+      const text = await this.collection(matches, path);
+      if (!count || !opened(this)) return;
+      const file = await app.vault.create(path, text);
       if (!opened(this)) return;
       plugin.lastExport = { path, sourcePath: matches.length === 1 ? matches[0].source.filePath : null, count };
       this.close();
@@ -2544,25 +2555,59 @@ function registerReview(plugin) {
       label.createEl('span', {text: t('仅有想法')});
       const summary = body.createDiv({cls: 'inkstone-review-summary'});
       const status = summary.createEl('span', {attr: {role: 'status'}});
-      let matches = [];
-      const save = button(summary, '', async () => {
-        if (save.disabled) return;
-        save.disabled = search.disabled = style.disabled = thoughts.disabled = true;
-        try { await this.exportTopic(matches); }
-        catch (error) { notice(error); }
-        finally { save.disabled = search.disabled = style.disabled = thoughts.disabled = false; }
+      let matches = [], count = 0, selecting = false;
+      const picked = new Map();
+      const select = button(summary, '', () => {
+        selecting = !selecting;
+        for (const box of picked.values()) box.checked = false;
+        picked.clear();
+        update();
       });
+      const copy = button(summary, t('复制'), () => {
+        const menu = new Menu();
+        const count = picked.size;
+        menu.addItem(item => item.setTitle(t('复制 Markdown（{count}）', {count})).onClick(() => run(false)));
+        menu.addItem(item => item.setTitle(t('复制纯文本（{count}）', {count})).onClick(() => run(true)));
+        const {left, bottom} = copy.getBoundingClientRect();
+        menu.showAtPosition({x:left, y:bottom}, copy.ownerDocument);
+      });
+      copy.setAttribute('aria-haspopup', 'menu');
+      const save = button(summary, '', () => run());
       const list = body.createDiv({cls: 'inkstone-review-list'});
+      const update = () => {
+        list.setAttribute('data-selecting', String(selecting));
+        select.textContent = t(selecting ? '退出多选' : '多选');
+        status.textContent = selecting ? t('已选 {selected} / 匹配 {count}', {selected: picked.size, count})
+          : t('{files} 篇笔记 · {count} 条标注', {files: matches.length, count});
+        copy.hidden = !selecting;
+        save.textContent = selecting ? t('导出所选（{count}）', {count: picked.size}) : t('导出专题（{count}）', {count});
+        save.disabled = copy.disabled = selecting ? !picked.size : !count;
+      };
+      const run = async plain => {
+        if (save.disabled || !opened(this) || (plain !== undefined && !selecting)) return;
+        const selected = selecting ? matches.map(({source, records}) => ({source, records:records.filter(r => picked.has(r))}))
+          .filter(item => item.records.length) : matches;
+        save.disabled = copy.disabled = true;
+        select.disabled = search.disabled = style.disabled = thoughts.disabled = true;
+        list.inert = true;
+        try {
+          if (plain === undefined) await this.exportTopic(selected);
+          else await this.copyCollection(summary, selected, plain);
+        } catch (error) { if (opened(this)) notice(error); }
+        finally {
+          list.inert = select.disabled = search.disabled = style.disabled = thoughts.disabled = false;
+          update();
+        }
+      };
       const show = () => {
         matches = [];
-        let count = 0;
+        count = 0;
+        picked.clear();
         for (const source of sources) {
           const records = annotationViews.filterRecords(source.records, style.value, search.value, thoughts.checked, source.filePath).map(item => item.record);
           if (records.length) { matches.push({source, records}); count += records.length; }
         }
-        status.textContent = t('{files} 篇笔记 · {count} 条标注', {files: matches.length, count});
-        save.textContent = t('导出专题（{count}）', {count});
-        save.disabled = !count;
+        update();
         list.empty();
         list.scrollTop = 0;
         if (!count) list.createEl('p', {text: t('没有符合搜索或筛选条件的标注。')});
@@ -2575,6 +2620,12 @@ function registerReview(plugin) {
             const record = records[index++];
             const item = list.createEl('article');
             const row = item.createDiv({cls: 'inkstone-review-summary'});
+            const pick = row.createEl('label', {cls:'inkstone-review-pick'});
+            const box = pick.createEl('input', {attr:{type:'checkbox', 'aria-label':t('选择摘录：{quote}', {quote:record.text.slice(0, 60)})}});
+            box.addEventListener('change', () => {
+              if (box.checked) picked.set(record, box); else picked.delete(record);
+              update();
+            });
             const style = record.native ? t('原生高亮（只读）') : plugin.annotationLabel(record);
             row.createEl('span', {text: [chapterFor(source, record, plugin), style].filter(Boolean).join(' · ')});
             const actions = row.createDiv({cls: 'inkstone-review-actions'});

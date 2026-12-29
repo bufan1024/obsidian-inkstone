@@ -21,6 +21,7 @@ class Element {
   createEl(tag, options) {
     const child = new Element(tag, options);
     child.parent = this;
+    child.ownerDocument = this.ownerDocument;
     this.children.push(child);
     return child;
   }
@@ -28,6 +29,7 @@ class Element {
   addClass() {}
   setAttribute(name, value) { this.attr[name] = value; }
   focus() {}
+  getBoundingClientRect() { return {left:0, bottom:0}; }
   remove() { this.parent.children = this.parent.children.filter(c=>c !== this); }
   empty() { this.children = []; this.textContent = ''; }
   addEventListener(event, callback) { this.events[event] = callback; }
@@ -41,17 +43,28 @@ function setup() {
     [a,'<u class="inkstone-underline">甲</u>[^inkstone-1]\n\n[^inkstone-1]: 记得复习'],
     [b,'<mark class="inkstone-highlight inkstone-green">乙</mark>'],
   ]);
-  const notices = [], created = [], leaves = [], reads = [], commands = [], reveals = [];
+  const notices = [], created = [], leaves = [], reads = [], commands = [], reveals = [], copied = [];
   let active;
+  const menu = new Map();
+  class Menu {
+    addItem(callback) {
+      callback({setTitle:title=>({onClick: action => menu.set(title,action)})});
+    }
+    showAtPosition() {}
+  }
   class Modal {
-    constructor() { this.modalEl = new Element('div'); this.contentEl = this.modalEl.createDiv(); }
+    constructor() {
+      this.modalEl = new Element('div');
+      this.modalEl.ownerDocument = {defaultView: {navigator: {clipboard: {writeText: value => copied.push(value)}}}};
+      this.contentEl = this.modalEl.createDiv();
+    }
     open() { active = this; this.ready = this.onOpen(); }
     close() { this.onClose(); }
   }
   const module = {exports:{}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/review.cjs'),'utf8'), {
     module, annotationLinked, annotationViews, annotationCore:core, setTimeout,
-    require:() => ({Modal, Notice:class {constructor(message){notices.push(message);}}}),
+    require:() => ({Menu, Modal, Notice:class {constructor(message){notices.push(message);}}}),
   });
   const workspace = {
     on(){},
@@ -76,7 +89,7 @@ function setup() {
     revealAnnotation:(offset,context)=>reveals.push({offset,context}),
   };
   module.exports.registerReview(plugin);
-  return {a,b,plugin,notes,reads,notices,leaves,commands,created,reveals,get modal(){return active;},get ui(){return active.contentEl;}};
+  return {a,b,plugin,notes,reads,notices,leaves,commands,created,reveals,copied,menu,get modal(){return active;},get ui(){return active.contentEl;}};
 }
 
 test('manual review uses live editors, deduplicates notes, and filters by filename, style and thoughts without rereading',async () => {
@@ -214,4 +227,55 @@ test('context limits long lines, strips nearby mark syntax and refuses stale not
   await item.button('看上下文').events.click();
   assert.deepEqual(f.notices,['来源笔记已变化，请重新回顾。']);
   assert.equal(item.button('看上下文').attr['aria-expanded'],'false');
+});
+
+test('review selects across batches, resets hidden picks after filtering and exports only those picked', async () => {
+  const f = setup();
+  f.notes.set(f.b, f.notes.get(f.b).repeat(49)+f.notes.get(f.b).replace('乙','丙'));
+  f.plugin.reviewAnnotations([f.a, f.b]);
+  await f.modal.ready;
+  const pick = index => {
+    const box = f.ui.findAll('article')[index].findAll('input')[0];
+    box.checked = true;
+    box.events.change();
+  };
+  f.ui.button('多选').events.click();
+  assert.equal(f.ui.button('导出所选（0）').disabled,true);
+  pick(0);
+  f.ui.button('加载更多').events.click();
+  pick(50);
+  assert.ok(f.ui.findAll('span').some(el=>el.textContent==='已选 2 / 匹配 51'));
+  f.ui.button('复制').events.click();
+  await f.menu.get('复制纯文本（2）')();
+  await f.menu.get('复制 Markdown（2）')();
+  assert.deepEqual(f.copied, ['甲\n记得复习\n\n丙','阅读/A.md\n甲\n记得复习\n---\n\nB.md\n丙\n']);
+  const search = f.ui.findAll('input')[0];
+  search.value = 'B.md';
+  search.events.input();
+  assert.equal(f.ui.button('导出所选（0）').disabled,true);
+  pick(0);
+  f.notes.set(f.a, '无关的笔记已改变');
+  await f.ui.button('导出所选（1）').events.click();
+  assert.equal(f.created[0].body,'B.md\n乙\n');
+});
+
+test('a changed selected note prevents partial copies and export', async () => {
+  const f = setup();
+  f.plugin.reviewAnnotations([f.a, f.b]);
+  await f.modal.ready;
+  f.ui.button('多选').events.click();
+  for (const item of f.ui.findAll('article')) {
+    const box = item.findAll('input')[0];
+    box.checked = true;
+    box.events.change();
+  }
+  f.notes.set(f.b, '已改变');
+  f.ui.button('复制').events.click();
+  await f.menu.get('复制 Markdown（2）')();
+  await f.ui.button('导出所选（2）').events.click();
+  assert.deepEqual(f.created, []);
+  assert.deepEqual(f.copied, []);
+  assert.equal(f.notices.length, 2);
+  f.ui.button('退出多选').events.click();
+  assert.equal(f.ui.button('导出专题（2）').disabled,false);
 });

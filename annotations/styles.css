@@ -439,7 +439,10 @@ body.inkstone-annotations-monochrome .inkstone-selection-toolbar .inkstone-toolb
 .inkstone-review-filters select { max-width: 100%; min-width: 0; }
 .inkstone-review-summary { margin: 12px 0; color: var(--text-muted); }
 .inkstone-review-summary span { flex: 1 1 auto; overflow-wrap: anywhere; }
+.inkstone-review-summary button[hidden] { display: none; }
 .inkstone-review-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; }
+.inkstone-review-list[data-selecting="false"] .inkstone-review-pick { display: none; }
+.inkstone-review-pick { display: inline-flex; align-items: center; justify-content: center; }
 .inkstone-review-list { max-height: 54dvh; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
 .inkstone-review-list article { margin: 0; border-bottom: 1px solid var(--background-modifier-border); padding: 0 0 12px; }
 .inkstone-review-list article :is(blockquote, p) {
