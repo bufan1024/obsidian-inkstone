@@ -10,6 +10,7 @@ const modules = {
   annotationReading: 'reading',
   annotationChapters: 'chapters',
   annotationLinked: 'linked',
+  annotationReview: 'review',
   annotationExcerpts: 'excerpts',
   annotationI18n: 'i18n',
 };
