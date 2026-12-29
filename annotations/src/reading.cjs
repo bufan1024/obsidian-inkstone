@@ -412,6 +412,10 @@ function registerReading(plugin) {
       rememberReturn(view);
       jump(plugin, view, line, 0, ratio);
     },
+    currentLine(view) {
+      const scroller = scrollerFor(view);
+      return scroller?.clientHeight ? capture(plugin, view, scroller).line : undefined;
+    },
     async setEnabled(enabled) {
       cancelPending();
       settings.rememberProgress = Boolean(enabled);

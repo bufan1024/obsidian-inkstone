@@ -93,7 +93,16 @@ body.inkstone-annotations-monochrome {
   min-width: 36px;
   justify-content: center;
 }
+.inkstone-chapter-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
 @media (pointer: coarse) {
+  .inkstone-chapter-filter { min-height: 44px; }
   button.inkstone-reading-resume,
   .inkstone-recent-reading .inkstone-recent-entry button {
     min-height: 44px;
