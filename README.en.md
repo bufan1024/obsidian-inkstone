@@ -11,7 +11,7 @@ Read long articles and comics in Obsidian. Mark a passage across paragraphs, add
 | Component | What it does | Install |
 | --- | --- | --- |
 | [Inkstone 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) | Sets the reading layout, gives pictures and tables more room, and displays comic shelves and two-page spreads | [Theme listing](https://community.obsidian.md/themes/inkstone) |
-| [Inkstone Annotations 1.4.1](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) | Adds annotations, reading progress, cross-note review, and tools for creating chapters and indexes from local folders | [Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations) |
+| [Inkstone Annotations 1.4.2](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.2) | Adds annotations, reading progress, cross-note review, and tools for creating chapters and indexes from local folders | [Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations) |
 
 Each component works independently and requires **Obsidian 1.10.6 or later**. The theme uses plain CSS and supports the light color scheme. The plugin processes notes locally and stores marks and footnotes in the original Markdown.
 
@@ -50,7 +50,7 @@ Check **Settings → Appearance → Themes → Manage** for the theme and **Sett
 
 ### GitHub releases and the install script
 
-Download [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip) for theme **1.7.0** and plugin **1.4.0**, or get the [1.4.1 plugin files](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) separately.
+Download [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip) for theme **1.7.0** and plugin **1.4.0**, or get the [1.4.2 plugin files](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.2) separately.
 
 <details>
 <summary>Install or update with Python 3</summary>

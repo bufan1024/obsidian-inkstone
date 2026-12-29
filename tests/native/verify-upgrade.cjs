@@ -131,9 +131,12 @@ const results = [];
         await fixture('<mark class="inkstone-highlight inkstone-yellow">轻点已有标注</mark>[^inkstone-1]\n\n光标在这里。\n\n[^inkstone-1]: 原有想法\n',mode);
         const annotation=await existingAnnotation(mode);await annotation.click();
         assert.equal(await page.locator('.inkstone-annotation-modal').count(),0,`${mode} clicking an existing annotation should avoid the full modal`);
-        await page.locator('.inkstone-annotation-menu').waitFor({timeout:2500});
+        const menu=page.locator('.inkstone-annotation-menu');
+        await menu.waitFor({timeout:2500});
+        if(mode==='source')assert(await menu.evaluate(el=>el.contains(el.ownerDocument.activeElement)), 'Live Preview menu should take focus from the editor');
         await page.keyboard.press('Escape');
-        await page.waitForFunction(()=>!document.querySelector('.inkstone-annotation-menu'));
+        await menu.waitFor({state:'detached'});
+        assert(await annotation.evaluate(el=>el===el.ownerDocument.activeElement), 'Escape should return focus to the mark');
       }
     });
     await run('manage',async()=>{
@@ -932,15 +935,29 @@ const results = [];
       await page.waitForFunction(()=>document.querySelector('.notice')?.textContent.includes('笔记')||!document.querySelector('.inkstone-selection-toolbar'));
       assert.equal(await data(),updated);
       const same='相同内容也应可以重新标注。\n';
-      await fixture(same);await selectEditorText('重新标注');await page.keyboard.press('Escape');await page.waitForTimeout(350);assert.equal(await page.locator('.inkstone-selection-toolbar').count(),0);
-      await fixture(same);await selectEditorText('重新标注');assert.equal(await page.locator('.inkstone-selection-toolbar').count(),1);
-      await page.keyboard.press('Escape');
+      const toolbar=page.locator('.inkstone-selection-toolbar');
+      // Esc can clear the editor selection before the toolbar handles selectionchange.
+      // Never count a toolbar from the previous pane mode as a new one.
+      const dismissSelection=async()=>{
+        await page.keyboard.press('Escape');
+        await toolbar.waitFor({state:'detached'});
+      };
+      await fixture(same);await selectEditorText('重新标注');await dismissSelection();
+      await fixture(same);await selectEditorText('重新标注');assert.equal(await toolbar.count(),1);
+      await dismissSelection();
       await page.evaluate(async()=>{const leaf=app.workspace.getLeaf(false),state=leaf.getViewState();await leaf.setViewState({...state,state:{...state.state,mode:'preview'}});});
       await page.locator('[data-inkstone-qa] .markdown-preview-view p').waitFor();
       await page.evaluate(()=>{const node=app.workspace.getLeaf(false).view.contentEl.querySelector('.markdown-preview-view p').firstChild,from=node.textContent.indexOf('重新标注'),range=document.createRange();range.setStart(node,from);range.setEnd(node,from+4);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);});
-      await page.locator('.inkstone-selection-toolbar').waitFor();await page.keyboard.press('Escape');
+      await toolbar.waitFor();
+      assert.equal(await page.evaluate(()=>app.plugins.plugins['inkstone-annotations'].toolbarStates.get(document)?.capture.reading),true);
+      await dismissSelection();
       await page.evaluate(async()=>{const leaf=app.workspace.getLeaf(false),state=leaf.getViewState();await leaf.setViewState({...state,state:{...state.state,mode:'source',source:false}});});
-      await selectEditorText('重新标注');assert.equal(await page.locator('.inkstone-selection-toolbar').count(),1);assert.equal(await data(),same);
+      await page.locator('[data-inkstone-qa] .markdown-source-view .cm-content').waitFor();
+      await page.evaluate(()=>app.workspace.getLeaf(false).view.editor.focus());
+      await selectEditorText('重新标注');
+      assert.equal(await toolbar.count(),1);
+      assert.equal(await page.evaluate(()=>app.plugins.plugins['inkstone-annotations'].currentView().editor.getSelection()),'重新标注');
+      assert.equal(await data(),same);
     });
     assert(results.length > 0, 'Unknown case: ' + selectedCase);
     if(results.some(result=>!result.passed))process.exitCode=1;

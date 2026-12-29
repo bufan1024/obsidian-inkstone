@@ -7,7 +7,7 @@ The theme and plugin have separate GitHub releases and community listings. Both 
 | Component | GitHub release | Direct runtime attachments | Community listing |
 | --- | --- | --- | --- |
 | Inkstone, light theme | [1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) | `theme.css`, `manifest.json` | [Inkstone](https://community.obsidian.md/themes/inkstone) |
-| Inkstone Annotations | [1.4.1](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) | `main.js`, `manifest.json`, `styles.css` | [Inkstone Annotations](https://community.obsidian.md/plugins/inkstone-annotations) |
+| Inkstone Annotations | [1.4.2](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.2) | `main.js`, `manifest.json`, `styles.css` | [Inkstone Annotations](https://community.obsidian.md/plugins/inkstone-annotations) |
 
 The [reading kit](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip) combines theme **1.7.0** and plugin **1.4.0** for manual or scripted installation. The theme entry uses `preview.png` and supports **Light only**. The plugin retains the ID `inkstone-annotations` and can run independently.
 

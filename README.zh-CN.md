@@ -11,7 +11,7 @@
 | 组件 | 用途 | 安装 |
 | --- | --- | --- |
 | [Inkstone 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) | 用浅色版面读长文，给图表留出更多空间，展示漫画书架与双页 | [主题市场](https://community.obsidian.md/themes/inkstone) |
-| [Inkstone Annotations 1.4.1](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) | 划线、写想法、续读、跨篇回顾，从本地文件夹生成漫画章节和阅读目录 | [插件市场](https://community.obsidian.md/plugins/inkstone-annotations) |
+| [Inkstone Annotations 1.4.2](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.2) | 划线、写想法、续读、跨篇回顾，从本地文件夹生成漫画章节和阅读目录 | [插件市场](https://community.obsidian.md/plugins/inkstone-annotations) |
 
 两个组件都可独立使用，最低要求 **Obsidian 1.10.6**。主题是纯 CSS，只支持浅色。插件在本地处理笔记，标记和脚注保存在 Markdown 原文中。
 
@@ -50,7 +50,7 @@
 
 ### GitHub、脚本与手动安装（备选）
 
-要直接安装本版，可下载 [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip)，内含主题 **1.7.0** 和插件 **1.4.0**。更新到插件 1.4.1 请单独下载[插件发行文件](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1)。
+要直接安装本版，可下载 [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip)，内含主题 **1.7.0** 和插件 **1.4.0**。更新到插件 1.4.2 请单独下载[插件发行文件](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.2)。
 
 <details>
 <summary>用 Python 3 安装或更新</summary>
