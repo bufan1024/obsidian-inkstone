@@ -10,6 +10,25 @@ Everything is processed locally through Obsidian APIs. No network calls, account
 
 **[Install the plugin in Obsidian](https://community.obsidian.md/plugins/inkstone-annotations)** · **[Install the companion theme](https://community.obsidian.md/themes/inkstone)**
 
+> This guide includes features in the source build. Older releases may lack some commands.
+
+## Review and reuse excerpts
+
+The sidebar groups notes with at least 12 marks across several sections by heading. Search expands matching sections. Turn on **Show native highlights** to include simple single-line `==highlights==` as read-only entries. The editor retains native formatting.
+
+- **Export all** always exports the entire note. **Export matches** exports the filtered entries. Return from the new snapshot via the sidebar to restore the filters.
+- Choose **⋯** to copy Markdown or plain text. A single entry also offers a source link and a new linked note. Review the destination and preview before confirming an append to another note. If either file changed, reopen the selection.
+- Run **Review across notes** or select notes and folders in the file explorer and choose **Review Inkstone annotations**. Cancel anytime. Search paths, excerpts or thoughts and combine style filters. Exporting a collection creates a new Markdown snapshot in the vault root with every match, including entries beyond the visible batch. No persistent vault index is created.
+- The **Excerpt template** setting applies to Markdown copies, linked notes and exports. Include `{location}`, `{quote}`, and `{thought}`. Optional fields are `{index}` and `{label}`. Missing required fields restore the default layout.
+
+## Reading and chapters
+
+Toggle focus from the command palette. Use Esc or the exit button to restore the workspace. Choose standard, long-form, compact or e-ink presets in settings. The e-ink preset enables grayscale.
+
+**Remember reading progress** is off by default. When enabled, scroll and pause, then resume explicitly from **Recent reading** or **Resume this note**. Up to 60 entries in the plugin's `data.json` store paths, offsets, ratios and numeric content hints. Syncing plugin settings can also sync this history. Pausing keeps existing entries. Remove one from the list or clear all in settings. Repeated passages, large changes or images still loading can affect the result.
+
+Choose an image folder to create a comic chapter in natural filename order. Preview the cover, spread direction and path before creating the Markdown file. Choose a chapter folder to create a reading index, optionally including subfolders. Both actions create a new file and preserve existing files. Comic presentation uses the Inkstone light theme.
+
 ## Install and update
 
 ### Recommended: install from Obsidian's community directory
@@ -72,7 +91,7 @@ Thoughts are native footnotes appended to the current note. Click a footnote num
 
 The **「墨读：写想法」 (Write a thought)** command uses this same small composer; its `add-note` command ID and existing shortcut bindings are retained. **「墨读：标注与想法」 (Annotation and thought)**, the context-menu entry **「墨读：标注与想法…」**, and the ribbon highlighter icon open the full annotation panel. Use **「保存标注」 (Save annotation)** or `Cmd+Enter` / `Ctrl+Enter` there; canceling writes nothing.
 
-Reading view supports simple paragraphs occupying one source line, including further annotations beside existing Inkstone marks and footnotes. For paragraphs with links, bold text, or other complex Markdown, switch to the editor and select a plain-text portion.
+Reading view supports simple paragraphs occupying one source line, including further annotations beside existing Inkstone marks and footnotes. Plain text next to simple bold, emphasis or link spans is supported when the entire paragraph maps unambiguously. For complex selections, switch to the editor.
 
 See the [recorded annotation demo](https://github.com/bufan1024/obsidian-inkstone/blob/main/README.en.md#select-text-and-write-a-thought).
 
@@ -112,7 +131,7 @@ The header shows the note name, folder, and filtered/total annotation counts; ho
 
 Type in the search field to match both excerpt text and thought text, ignoring case and surrounding spaces. Combine this with a color or underline filter and **「仅有想法」 (Thoughts only)**: all active conditions use **AND**, so each visible annotation must satisfy every condition. Switching notes resets the search, style, and thoughts-only filters. Search covers the current note only.
 
-Click **「导出全部」 (Export all)**, choose **「更多 → 导出当前笔记摘录」**, or run **「墨读：导出当前笔记摘录」**. The export button description states the total count. Export always includes **all annotations in the current note**, regardless of search, style, or thoughts-only filters. It preserves excerpt text and Markdown thoughts, adding a source link, an ISO snapshot creation time, and the nearest heading path and heading link for each annotation. Entries without an available heading keep the note source.
+Click **「导出全部」 (Export all)**, choose **「更多 → 导出当前笔记摘录」**, or run **「墨读：导出当前笔记摘录」**. The export button description states the total count. Export all always includes **all annotations in the current note**, regardless of search, style, or thoughts-only filters. It preserves excerpt text and Markdown thoughts, adding a source link, an ISO snapshot creation time, and the nearest heading path and heading link for each annotation. Entries without an available heading keep the note source.
 
 The new file is created beside the original as `Original note-墨读摘录.md`, then `Original note-墨读摘录-2.md`, and so on if necessary. It opens automatically without overwriting the source or previous exports. An export is a snapshot, not a synchronized view. The sidebar follows the newly opened file; switch back to the original note to continue managing its annotations.
 
@@ -138,8 +157,8 @@ Use Obsidian **Settings → Appearance** for font and font size. The theme suppo
 
 | Reading setting | Choices |
 | --- | --- |
-| Line height | 「跟随主题 / CSS」 (Follow theme / CSS), 1.5, 1.75, 2.0 |
-| Line width | Follow theme / CSS, 32em, 40em, 48em |
+| Line height | 「跟随主题 / CSS」 (Follow theme / CSS), 1.5, 1.6, 1.75, 1.85, 1.9, 2.0 |
+| Line width | Follow theme / CSS, 32em, 36em, 40em, 48em |
 | Reset presets | Restore theme/CSS line height and width, keeping native font settings |
 
 These presets are designed for Inkstone. Enable **Settings → Editor → Readable line length** when using width presets. If you set width or line height in a CSS snippet, choose Follow theme / CSS in the plugin.
@@ -154,7 +173,7 @@ Run **「墨读：上一条标注／下一条标注」 (Previous / Next annotati
 
 ## Commands and undo
 
-The plugin provides 17 commands. Search for **墨读**, or **Inkstone** after selecting English, in the command palette (`Cmd+P` / `Ctrl+P`). There are no default dedicated hotkeys. The table uses the default Chinese names.
+The plugin provides 25 commands. Search for **墨读**, or **Inkstone** after selecting English, in the command palette (`Cmd+P` / `Ctrl+P`). There are no default dedicated hotkeys. The table uses the default Chinese names.
 
 | Actual command label | Action |
 | --- | --- |
@@ -175,6 +194,14 @@ The plugin provides 17 commands. Search for **墨读**, or **Inkstone** after se
 | 墨读：汇总笔记或文件夹摘录 | Select sources and generate an excerpt snapshot; ID `collect-excerpts` |
 | 墨读：上一屏 | Scroll to the previous screen with some overlap |
 | 墨读：下一屏 | Scroll to the next screen with some overlap |
+| 墨读：切换专注阅读 | Toggle focused reading · `toggle-reading-focus` |
+| 墨读：从上次位置续读 | Resume this note · `resume-reading` |
+| 墨读：最近阅读 | Recent reading · `recent-reading` |
+| 墨读：返回阅读位置 | Return to previous position · `return-to-reading` |
+| 墨读：章节与标注分布 | Chapters and annotation counts · `reading-chapters` |
+| 墨读：跨笔记回顾 | Review across notes · `review-annotations` |
+| 墨读：从图片文件夹生成漫画章节 | Create a comic chapter from images · `create-comic-chapter` |
+| 墨读：从文件夹生成阅读目录 | Create a reading index from a folder · `create-book-index` |
 
 In the editor, use native undo and redo (`Cmd+Z` / `Ctrl+Z` and the corresponding system redo shortcut). Each annotation operation groups source and footnote changes into one editor transaction.
 

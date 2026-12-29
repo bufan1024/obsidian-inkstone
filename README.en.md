@@ -10,6 +10,17 @@ Theme **1.5.0** is published on [GitHub Releases](https://github.com/bufan1024/o
 
 The theme uses a white background, dark gray text, a default line height of 1.75, and a reading width of 40em. Font and font size follow Obsidian's native Appearance settings. The theme is plain CSS and works without the plugin.
 
+## Try the source build
+
+The features in this section are in the source build. Earlier published packages may not have these commands.
+
+- **Long articles** — Use the light theme. In Reading view, add `inkstone-focus` to a note's `cssclasses` to hide properties. With readable line length enabled, `inkstone-wide-images` and `inkstone-wide-tables` give media more room while keeping the prose column narrow.
+- **Thoughts and review** — Enable Inkstone Annotations. Select a sentence and save a thought. Open the [chapter sidebar](preview-sidebar.png), filter by thoughts and export the matches. Use the **⋯** menu on one entry to copy a quote or create a linked note. The screenshot shows the actual component with a simulated host and sample text.
+- **Resume later** — Enable **Remember reading progress**, scroll and pause, then use **Recent reading**. To temporarily hide navigation, run **Toggle focused reading**. Press Esc to return.
+- **Comics** — Use the theme for display. The plugin can create a chapter from a local image folder, including a single cover and paired pages. For spreads use `inkstone-comic-rtl` to start on the right. Add `inkstone-comic-fit` for whole-page fitting. A reading index can link to chapters across subfolders.
+
+See [review and export options](annotations/README.en.md#review-and-reuse-excerpts).
+
 ## Two short demos
 
 Earlier interaction recordings from a separate sample vault on macOS with Obsidian 1.14.4; labels may differ. Click a GIF to view it at full size.
@@ -34,7 +45,7 @@ If the animation does not play, see the [thought composer](preview-selection-ide
 
 See the [sidebar screenshot](preview-workspace.png) or the [sidebar and export guide](annotations/README.en.md#sidebar-and-excerpt-export).
 
-Use Previous / Next annotation to review the current note without wrapping at either end; neither command has a default hotkey. Collect excerpts from a note or folder through the command palette, or select multiple items in the file explorer and use its context menu. These are manual snapshots with no automatic synchronization. The [full guide](annotations/README.en.md#commands-and-undo) lists all 17 commands and their stable IDs.
+Use Previous / Next annotation to review the current note without wrapping at either end; neither command has a default hotkey. Collect excerpts from a note or folder through the command palette, or select multiple items in the file explorer and use its context menu. These are manual snapshots with no automatic synchronization. The [full guide](annotations/README.en.md#commands-and-undo) lists all 25 commands and their stable IDs.
 
 ## Install or update
 
@@ -192,13 +203,13 @@ After you edit thought text or its draft style, incidental outside clicks, scrol
 
 The **「墨读：写想法」 (Write a thought)** command uses the same small composer. **「墨读：标注与想法」 (Annotation and thought)**, the ribbon icon, and the full context-menu entry open the larger panel. Existing command IDs and shortcut bindings are retained.
 
-The sidebar follows the newly opened export. Seeing no annotations there is expected: the export is ordinary Markdown. Switch back to the source note to keep managing annotations. Exports are snapshots and do not synchronize with later edits.
+Use Return to source note in the newly opened export to continue managing annotations. Exports are snapshots and do not synchronize with later edits.
 
 </details>
 
 ## Reading settings
 
-Use Obsidian **Settings → Appearance** for font and font size. Inkstone uses fonts already installed on your device and downloads no resources. The plugin offers line heights of **1.5 / 1.75 / 2.0** and widths of **32em / 40em / 48em**. Enable **Settings → Editor → Readable line length**. Resetting the presets follows the theme or CSS while keeping native font settings.
+Use Obsidian **Settings → Appearance** for font and font size. Inkstone uses fonts already installed on your device and downloads no resources. The plugin offers line heights of **1.5 / 1.6 / 1.75 / 1.85 / 1.9 / 2.0** and widths of **32em / 36em / 40em / 48em**. Enable **Settings → Editor → Readable line length**. Resetting the presets follows the theme or CSS while keeping native font settings.
 
 Enable **「墨水屏显示」 (E-ink display)** to show all four colors as light gray, distinguished by solid, double, dotted, and dashed underlines. This changes the display without changing colors saved in the note. With the plugin disabled, Inkstone still renders saved annotation markup and native footnotes.
 
@@ -326,7 +337,7 @@ Shelf cards, work details, chapter directories, and two-page comparisons work in
 
 Inkstone primarily targets light mode. Local verification used macOS Obsidian **1.12.4 and 1.14.4**, covering reading view, Live Preview, source mode, annotation interactions, installation, updates, and packaging. See the [validation record](VALIDATION.md). Narrow-window and synthetic touch tests do not establish support on native mobile apps or physical e-ink devices; neither has been tested. Other Obsidian versions and third-party interfaces may need adjustments. Screen refresh and ghosting depend on the device and operating system.
 
-Annotations are processed locally and stored as HTML with native footnotes. Select plain text within a single source line; visual wrapping is fine. Reading view supports simple paragraphs, including adding more annotations beside existing Inkstone marks. For paragraphs containing links, bold text, or other complex Markdown, select plain text in the editor instead. HTML tags and attributes, link targets, code, math, frontmatter, and cross-line selections are protected. If the note changes or you switch files while a menu is open, reselect the text before saving.
+Annotations are processed locally and stored as HTML with native footnotes. Select plain text within a single source line; visual wrapping is fine. Reading view supports simple paragraphs, including adding more annotations beside existing Inkstone marks. Plain text beside simple links and emphasis can be annotated when mapping is exact. Switch to the editor for complex selections. HTML tags and attributes, link targets, code, math, frontmatter, and cross-line selections are protected. If the note changes or you switch files while a menu is open, reselect the text before saving.
 
 In Live Preview, moving the cursor or selection into an annotation reveals its HTML source; moving away restores the rendered mark. Source mode always shows the saved content. Removing an annotation keeps its text and any footnotes still referenced elsewhere.
 
