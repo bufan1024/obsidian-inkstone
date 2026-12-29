@@ -3245,12 +3245,14 @@ module.exports = class InkstoneAnnotations extends Plugin {
       this.modals.add(modal);
       modal.titleEl.setText(this.t('欢迎使用墨读'));
       modal.contentEl.createEl('p', {text: this.t('选中文字就能划线、写想法。如果喜欢墨读，欢迎到 GitHub 给项目点个 Star。')});
-      new Setting(modal.contentEl)
-        .addButton(button => button.setButtonText(this.t('开始阅读')).setCta().onClick(() => modal.close()))
-        .addButton(button => button.setButtonText(this.t('☆ 支持墨读')).onClick(() => {
-          modal.close();
-          openRepository();
-        }));
+      const actions = modal.contentEl.createDiv({cls: 'inkstone-welcome-actions'});
+      const start = actions.createEl('button', {text: this.t('开始阅读'), cls: 'mod-cta', attr: {type: 'button'}});
+      start.addEventListener('click', () => modal.close());
+      const support = actions.createEl('button', {text: this.t('☆ 支持墨读'), attr: {type: 'button'}});
+      support.addEventListener('click', () => {
+        modal.close();
+        openRepository();
+      });
     };
     modal.onClose = () => { this.modals.delete(modal); modal.contentEl.empty(); };
     modal.open();
