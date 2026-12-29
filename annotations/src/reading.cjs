@@ -191,6 +191,7 @@ function registerReading(plugin) {
     const line = resolveLine(mark, lines, headings);
     const sameBlock = line !== null && mark.part !== undefined && hint(lines[line] || '') === mark.part;
     jump(plugin, view, line, sameBlock ? mark.fraction || 0 : 0, mark.ratio);
+    if (mark.chapter !== undefined) syncBookChapter(view, line, mark.chapter);
   }
 
   async function resume(mark, book) {
@@ -266,6 +267,25 @@ function registerReading(plugin) {
       chapters.push({ href, file, title: anchor.textContent.trim() || href });
     }
     if (at >= 0 && chapters.length > 1) return { source, path: source.path, mtime: source.stat.mtime, chapters, at };
+  }
+
+  // Use explicit destinations, not scroll offsets from a still-loading chapter.
+  function syncBookChapter(view, line, savedHeading) {
+    const book = books.get(view.leaf);
+    if (!book || !Number.isInteger(line) || book.chapters[book.at].file !== view.file) return;
+    const candidates = book.chapters.filter(chapter => chapter.file === view.file);
+    if (candidates.length < 2) return;
+    const headings = metadataCache.getFileCache(view.file)?.headings || [];
+    const heading = headings.findLast(h => h.position.start.line <= line);
+    if (!heading) return;
+    if (savedHeading === undefined ? heading.position.start.line !== line : hint(heading.heading) !== savedHeading) return;
+    const matches = candidates.filter(({href}) => {
+      const sections = href.split('#').slice(1);
+      if (sections.at(-1) !== heading.heading) return false;
+      if (sections.length === 1) return headings.filter(h => h.heading === heading.heading).length === 1;
+      return matchesSection(view.file, { chapter: hint(heading.heading), line: heading.position.start.line, within: 0 }, sections);
+    });
+    if (matches.length === 1) books.set(view.leaf, { ...book, at: book.chapters.indexOf(matches[0]) });
   }
 
   function addChapterLinks(menu, view) {
@@ -494,6 +514,7 @@ function registerReading(plugin) {
     jumpToChapter(view, line, ratio) {
       rememberReturn(view);
       jump(plugin, view, line, 0, ratio);
+      syncBookChapter(view, line);
     },
     currentLine(view) {
       const scroller = scrollerFor(view);
