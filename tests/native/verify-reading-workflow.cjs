@@ -72,6 +72,7 @@ const results = [];
       await command('previous-annotation');
       assert.equal(await page.evaluate(()=>app.plugins.plugins['inkstone-annotations'].currentView().editor.getCursor().line),2);
       await fixture('前文\n\n<u class="inkstone-underline">第一条</u>\n\n<u class="inkstone-underline">第二条</u>','preview');
+      await page.locator('[data-inkstone-from]').filter({hasText:'第二条'}).first().waitFor();
       await command('next-annotation');await command('next-annotation');
       assert.equal(await page.evaluate(()=>document.activeElement?.textContent),'第二条');
       await command('previous-annotation');assert.equal(await page.evaluate(()=>document.activeElement?.textContent),'第一条');
@@ -112,6 +113,62 @@ const results = [];
       assert.equal((collection.match(/> 章节观点/g)||[]).length,1);assert.match(collection,/汇总观点/);
       await command('collect-excerpts');
       await page.locator('.prompt-input').waitFor();await page.keyboard.press('Escape');
+    });
+    await run('live-language-switch',async()=>{
+      const note = '<mark class="inkstone-highlight inkstone-yellow">English passage</mark>\n\nA second line.';
+      await fixture(note, 'preview');
+      await page.locator('[data-inkstone-from]').filter({hasText:'English passage'}).first().waitFor();
+      await command('show-annotations');
+      await sidebar().getByText('English passage', {exact:true}).first().waitFor();
+      await sidebar().locator('input[type=search]').fill('passage');
+      // Render the real settings tab off-screen. Do not open a second native window.
+      const switchTo = async lang => {
+        await page.evaluate(lang => {
+          const tab = app.setting.pluginTabs.find(tab => tab.id === 'inkstone-annotations');
+          tab.display();
+          const select = tab.containerEl.querySelector('option[value="en"]').closest('select');
+          select.value = lang;
+          select.dispatchEvent(new select.ownerDocument.defaultView.Event('change', { bubbles: true }));
+        }, lang);
+        await page.waitForFunction(lang => {
+          const tab = app.setting.pluginTabs.find(tab => tab.id === 'inkstone-annotations');
+          return tab.containerEl.textContent.includes(lang === 'en' ? 'Inkstone reading and annotations' : '墨读阅读与标注');
+        }, lang);
+        return page.evaluate(() => app.setting.pluginTabs.find(tab => tab.id === 'inkstone-annotations').containerEl.textContent);
+      };
+      const readLabels = () => page.evaluate(() => ({
+        commands: Object.values(app.commands.commands).filter(c=>c.id.startsWith('inkstone-annotations:')).map(c=>c.name),
+        status: Array.from(document.querySelectorAll('.inkstone-reading-navigation button'),b=>[b.title,b.getAttribute('aria-label')]),
+        ribbon: document.querySelector('.workspace-ribbon [aria-label*="墨读"], .workspace-ribbon [aria-label*="Inkstone"]')?.getAttribute('aria-label'),
+        sidebar: document.querySelector('.inkstone-annotation-sidebar')?.innerText,
+        header: document.querySelector('.workspace-tab-header[data-type="inkstone-annotations-list"]')?.getAttribute('aria-label'),
+        mark: document.querySelector('[data-inkstone-from]')?.getAttribute('aria-label')
+      }));
+      try {
+        const settings = await switchTo('en');
+        await page.locator('.workspace-tab-header[data-type="inkstone-annotations-list"][aria-label="Current note annotations"]').first().waitFor({state:'attached'});
+        const en = await readLabels();
+        assert.equal(en.commands.length,25);
+        assert.deepEqual(en.status, ['Inkstone: Previous screen','Inkstone: Next screen'].map(label => [label,label]));
+        assert.match(en.ribbon,/Inkstone/);
+        assert.match(en.sidebar,/Current note annotations/);
+        assert.match(en.mark,/Edit annotation/);
+        assert.equal(en.header, 'Current note annotations');
+        assert.equal(await sidebar().locator('input[type=search]').inputValue(), 'passage');
+        assert.doesNotMatch(JSON.stringify([settings,en]),/\p{Script=Han}/u);
+        await command('export-annotations');
+        const exported=await page.evaluate(()=>{const view=app.plugins.plugins['inkstone-annotations'].currentView();return [view.file.path,view.getViewData()];});
+        assert.match(exported[0],/Inkstone excerpts\.md$/);
+        assert.doesNotMatch(exported.join(' '),/\p{Script=Han}/u);
+      } finally {
+        await switchTo('zh');
+      }
+      const zh=await readLabels();
+      assert.equal(zh.commands.length,25);
+      assert(zh.commands.every(name=>name.includes('墨读')));
+      assert.match(zh.ribbon,/墨读/);
+      assert.match(zh.status[0][0],/上一屏/);
+      assert.match(zh.sidebar,/当前笔记标注/);
     });
     await run('english-interface-and-aliases',async()=>{
       await fixture(text);await command('show-annotations');

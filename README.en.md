@@ -11,7 +11,7 @@ Read long articles and comics in Obsidian. Mark a passage across paragraphs, add
 | Component | What it does | Install |
 | --- | --- | --- |
 | [Inkstone 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) | Sets the reading layout, gives pictures and tables more room, and displays comic shelves and two-page spreads | [Theme listing](https://community.obsidian.md/themes/inkstone) |
-| [Inkstone Annotations 1.4.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) | Adds annotations, reading progress, cross-note review, and tools for creating chapters and indexes from local folders | [Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations) |
+| [Inkstone Annotations 1.4.1](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) | Adds annotations, reading progress, cross-note review, and tools for creating chapters and indexes from local folders | [Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations) |
 
 Each component works independently and requires **Obsidian 1.10.6 or later**. The theme uses plain CSS and supports the light color scheme. The plugin processes notes locally and stores marks and footnotes in the original Markdown.
 
@@ -33,7 +33,7 @@ Open your target vault. Choose either or both components.
 
 1. **Theme** — Go to **Settings → Appearance → Themes → Manage**. Search for **Inkstone** and select **Install and use**. Choose the light color scheme and enable **Settings → Editor → Readable line length**.
 2. **Plugin** — Go to **Settings → Community plugins**. Turn off Restricted mode if prompted. Select **Browse**, search for **Inkstone Annotations**, then **Install → Enable**.
-3. **Language and commands** — The plugin defaults to Chinese. In plugin settings, choose **English** under **Interface language**, then disable and re-enable the plugin to refresh command names. Press `Cmd+P` or `Ctrl+P` and search for **Inkstone**. Assign your own shortcuts under **Settings → Hotkeys**.
+3. **Language and commands** — The plugin defaults to Chinese. In plugin settings, choose **English** under **Interface language**. The command names update immediately. Press `Cmd+P` or `Ctrl+P` and search for **Inkstone**. Assign your own shortcuts under **Settings → Hotkeys**.
 
 <details>
 <summary>What you’ll see on first use</summary>
@@ -50,7 +50,7 @@ Check **Settings → Appearance → Themes → Manage** for the theme and **Sett
 
 ### GitHub releases and the install script
 
-Download [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip) for theme **1.7.0** and plugin **1.4.0**, or get the [plugin release files](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) separately.
+Download [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip) for theme **1.7.0** and plugin **1.4.0**, or get the [1.4.1 plugin files](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) separately.
 
 <details>
 <summary>Install or update with Python 3</summary>
