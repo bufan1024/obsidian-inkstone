@@ -664,3 +664,11 @@ test('appending thoughts refuses unclosed protected blocks but leaves ordinary h
     assert.equal(parseAnnotations(applyChanges(fixed,buildAnnotationPlan({...options,document:fixed,note:'想法'}).changes))[0].note,'想法');
   }
 });
+
+test('the shipped example associates three thoughts and two references to a shared thought', () => {
+  const text = require('node:fs').readFileSync(require('node:path').join(__dirname,'../examples/划线与备注示例.md'),'utf8');
+  const records = parseAnnotations(text);
+  assert.equal(records.length,7);
+  assert.equal(records.filter(r=>r.note).length,5);
+  assert.equal(records[5].note,records[6].note);
+});
