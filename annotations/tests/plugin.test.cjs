@@ -794,3 +794,31 @@ test('scene presets save once, preserve native font preferences and opt into mon
   assert.equal(saved[2].customFont,'保持原样');
   assert.equal(view.getViewData(),'<u class="inkstone-underline">宿主原文</u>');
 });
+
+test('native-only and mixed reading paragraphs navigate in source order without edit handlers on native marks', async () => {
+  for(const mixed of [false,true]){
+    const text='==甲==\n\n'+(mixed?'<u class="inkstone-underline">乙</u>':'==乙==')+'\n\n==丙==';
+    const {plugin,view,notices}=pluginFixture(text);
+    plugin.settings.nativeHighlights=true;
+    const doc=view.containerEl.ownerDocument;
+    const visits=[];
+    const nodes=['甲','乙','丙'].map((textContent,i)=>({
+      textContent,dataset:{},setAttribute(name,value){this[name]=value;},
+      getBoundingClientRect:()=>({height:16,top:i*40+20,bottom:i*40+36}),
+      focus(){doc.activeElement=this;},scrollIntoView(){visits.push(this.textContent);}
+    }));
+    const section={querySelectorAll:selector=>nodes.filter((node,i)=>mixed&&i===1 ? selector.includes('u.inkstone-underline'):selector.includes('mark:not('))};
+    plugin.processReadingSection(section,{sourcePath:'host.md',getSectionInfo:()=>({text,lineStart:0,lineEnd:4})});
+    plugin.app.workspace.setActiveLeaf=()=>{};
+    view.contentEl.querySelector=()=>null;
+    view.contentEl.querySelectorAll=selector=>nodes.filter(n=>{
+      const offset=n.dataset.inkstoneFrom ?? n.dataset.inkstoneNative;
+      return offset != null && (!selector.includes('=') || selector.includes('"'+offset+'"'));
+    });
+    for(const direction of [1,1,1,-1,-1]) await plugin.navigateAnnotation(direction);
+    assert.deepEqual(visits,['甲','乙','丙','乙','甲']);
+    assert.equal(nodes[0].role,undefined);
+    assert.equal(nodes[0].dataset.inkstoneFrom,undefined);
+    assert.deepEqual(notices,[]);
+  }
+});

@@ -3111,6 +3111,9 @@ class AnnotationSettings extends PluginSettingTab {
       .addToggle(toggle => toggle.setValue(plugin.settings.nativeHighlights).onChange(async value => {
         plugin.settings.nativeHighlights = value;
         plugin.recordCache.clear();
+        for (const {view} of plugin.app.workspace.getLeavesOfType('markdown')) {
+          if (view.getMode?.() === 'preview') view.previewMode?.rerender(true);
+        }
         plugin.app.workspace.getLeavesOfType(annotationViews.VIEW_TYPE).forEach(leaf => leaf.view.render?.());
         await plugin.saveData(plugin.settings);
       }));
@@ -3298,7 +3301,19 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const lines = info.text.split('\n');
     const start = lines.slice(0, info.lineStart).reduce((total, line) => total + line.length + 1, 0);
     const end = lines.slice(0, info.lineEnd + 1).reduce((total, line) => total + line.length + 1, 0);
-    const records = this.recordsFor(info.text, context.sourcePath).filter(record => !record.native && record.from >= start && record.to <= end);
+    const sectionRecords = this.recordsFor(info.text, context.sourcePath).filter(record => record.from >= start && record.to <= end);
+    if (this.settings.nativeHighlights) {
+      const native = sectionRecords.filter(record => record.native);
+      const marks = [...element.querySelectorAll('mark:not(.inkstone-highlight)')];
+      if (marks.length === native.length) marks.forEach((node, index) => {
+        const record = native[index];
+        if (node.textContent !== record.text) return;
+        this.readingTargets.set(node, { filePath:context.sourcePath, snapshot:info.text, from:record.from, text:record.text });
+        node.dataset.inkstoneNative = String(record.from);
+        node.setAttribute('tabindex', '-1');
+      });
+    }
+    const records = sectionRecords.filter(record => !record.native);
     const nodes = [...element.querySelectorAll('mark.inkstone-highlight, u.inkstone-underline')];
     if (nodes.length !== records.length) return;
     nodes.forEach((node, index) => {
@@ -3314,7 +3329,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
   refreshReadingTargets(view, snapshot) {
     if (view.getMode() !== 'preview' || view.getViewData() !== snapshot) return;
     const refreshed = new Set();
-    for (const node of view.contentEl.querySelectorAll('mark.inkstone-highlight, u.inkstone-underline')) {
+    for (const node of view.contentEl.querySelectorAll('mark, u.inkstone-underline')) {
       let element = node;
       while (element && element !== view.contentEl && !this.sections.has(element)) element = element.parentElement;
       const section = this.sections.get(element);
@@ -3847,7 +3862,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       this.reading?.rememberReturn(context.view);
       this.app.workspace.setActiveLeaf(context.view.leaf, { focus: true });
       if (context.view.getMode() === 'preview') {
-        const node = [...context.view.contentEl.querySelectorAll(`[data-inkstone-from="${from}"]`)].find(candidate => {
+        const node = [...context.view.contentEl.querySelectorAll(`[data-inkstone-from="${from}"], [data-inkstone-native="${from}"]`)].find(candidate => {
           const rendered = this.readingTargets.get(candidate);
           return rendered?.filePath === context.filePath && rendered.snapshot === context.snapshot && rendered.from === from && candidate.textContent === rendered.text;
         });
@@ -3884,13 +3899,13 @@ module.exports = class InkstoneAnnotations extends Plugin {
         else {
           const scroller = view.contentEl.querySelector('.markdown-preview-view');
           const top = scroller?.getBoundingClientRect().top ?? 0;
-          const candidates = [...view.contentEl.querySelectorAll('[data-inkstone-from]')].filter(node => {
+          const candidates = [...view.contentEl.querySelectorAll(this.settings.nativeHighlights ? '[data-inkstone-from], [data-inkstone-native]' : '[data-inkstone-from]')].filter(node => {
             const mapped = this.readingTargets.get(node);
             return mapped?.filePath === context.filePath && mapped.snapshot === context.snapshot && node.getBoundingClientRect().height > 0;
           });
           const nearest = direction > 0 ? candidates.find(node => node.getBoundingClientRect().bottom >= top)
             : candidates.reverse().find(node => node.getBoundingClientRect().top <= top);
-          position = nearest ? Number(nearest.dataset.inkstoneFrom) + (direction > 0 ? -1 : 1) : (direction > 0 ? Infinity : -1);
+          position = nearest ? this.readingTargets.get(nearest).from + (direction > 0 ? -1 : 1) : (direction > 0 ? Infinity : -1);
         }
       }
       const record = direction > 0 ? records.find(item => item.from > position) : [...records].reverse().find(item => item.from < position);
