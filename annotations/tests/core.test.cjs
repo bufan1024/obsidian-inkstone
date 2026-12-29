@@ -672,3 +672,16 @@ test('the shipped example associates three thoughts and two references to a shar
   assert.equal(records.filter(r=>r.note).length,5);
   assert.equal(records[5].note,records[6].note);
 });
+
+test('read-only native highlights are opt-in and skip protected syntax and Inkstone markup', () => {
+  const text = ['---','title: ==skip==','---','==开头==','`==代码==`','$$','==公式==','$$','[x](==目标==)',
+    '<mark class="inkstone-highlight">旧==字面==</mark>','\\==转义==','<span>==内部==</span>',
+    '==a &amp; b== and ==尾部==','~~~','==代码==','~~~'].join('\n');
+  assert.equal(parseAnnotations(text).length,1);
+  const records = parseAnnotations(text,{native:true});
+  assert.deepEqual(records.map(r=>r.text),['开头','旧==字面==','a & b','尾部']);
+  for (const r of records.filter(r=>r.native)) {
+    assert.equal(text.slice(r.from,r.to),r.raw);
+    assert.throws(()=>buildRemoveAnnotationPlan({document:text,from:r.from}));
+  }
+});
