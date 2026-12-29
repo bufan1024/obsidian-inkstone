@@ -41,7 +41,7 @@ test('settings sections use native headings with their original names and keep t
   };
   tab.display();
   assert.deepEqual(settings.filter(setting => setting.heading).map(setting => setting.name), ['墨读阅读与标注', '阅读排版']);
-  assert.deepEqual(settings.filter(setting => !setting.heading).map(setting => setting.name), ['墨水屏显示', '快捷标注条', '界面语言 / Interface language', '颜色含义', '黄色', '绿色', '蓝色', '粉色', '摘录模板', '显示原生高亮', '记住阅读进度', '清空阅读进度', '阅读行高', '阅读行宽', '恢复阅读预设']);
+  assert.deepEqual(settings.filter(setting => !setting.heading).map(setting => setting.name), ['墨水屏显示', '快捷标注条', '界面语言 / Interface language', '颜色含义', '黄色', '绿色', '蓝色', '粉色', '摘录模板', '显示原生高亮', '快速应用排版', '记住阅读进度', '清空阅读进度', '阅读行高', '阅读行宽', '恢复阅读预设']);
   assert.equal(elements.some(element => /^h[1-6]$/.test(element.tag)), false);
   assert.match(elements.find(element => element.tag === 'p').text, /字号与字体/);
 });
