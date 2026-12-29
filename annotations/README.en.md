@@ -101,7 +101,7 @@ In Live Preview, move the cursor or selection inside a mark to see its HTML. Mov
 
 Run **Inkstone: Open annotation sidebar** or use **More → Open annotation sidebar** on the selection toolbar. The header shows the note, folder and number of matches out of the total. Notes with at least 12 marks across multiple recognized sections have collapsible heading groups. Searching expands matching sections.
 
-Search looks through quotations and thoughts, ignoring case and surrounding spaces. Combine it with the style filter and **With thoughts only** to require all selected conditions. **Clear filters** resets the list. Switching notes also clears these filters. Use **Go to source** to revisit a passage and **Edit** or **Delete** to manage Inkstone marks.
+Search looks through quotations and thoughts, ignoring case and surrounding spaces. Combine it with the style filter and **With thoughts only** to require all selected conditions. Select **Without thoughts** to revisit marks without a comment, in this note or across notes. This clears **With thoughts only**. **Clear filters** resets the list. Switching notes also clears these filters. Use **Go to source** to revisit a passage and **Edit** or **Delete** to manage Inkstone marks.
 
 Turn on **Show native highlights** to include simple single-line `==highlights==`. You can locate, search, copy and export them. Edit their markup in source mode.
 

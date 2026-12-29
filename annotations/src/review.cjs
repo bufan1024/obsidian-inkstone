@@ -102,7 +102,7 @@ function registerReview(plugin) {
     typeof topic?.name === 'string' && topic.name.trim() && typeof topic.query === 'string' &&
     Array.isArray(topic.paths) && topic.paths.length && topic.paths.every(path => typeof path === 'string' && path) &&
     annotationViews.FILTERS.some(([value]) => value === topic.style))
-    .map(({name, paths, query, style, thoughtsOnly}) => ({name, paths, query, style, thoughtsOnly:thoughtsOnly === true}));
+    .map(({name, paths, query, style, thoughtsOnly}) => ({name, paths, query, style, thoughtsOnly:thoughtsOnly === 'missing' ? 'missing' : thoughtsOnly === true}));
 
   async function saveTopics(topics) {
     const previous = settings.reviewTopics;
@@ -235,6 +235,11 @@ function registerReview(plugin) {
       const label = filters.createEl('label');
       const thoughts = label.createEl('input', {attr: {type: 'checkbox'}});
       label.createEl('span', {text: t('仅有想法')});
+      const missingLabel = filters.createEl('label');
+      const missing = missingLabel.createEl('input', {attr:{type:'checkbox'}});
+      missingLabel.createEl('span', {text:t('尚未写想法')});
+      missing.checked = this.topic?.thoughtsOnly === 'missing';
+      const thoughtFilter = () => missing.checked ? 'missing' : thoughts.checked;
       search.value = this.topic?.query || '';
       style.value = this.topic?.style || 'all';
       thoughts.checked = this.topic?.thoughtsOnly === true;
@@ -252,7 +257,7 @@ function registerReview(plugin) {
         const title = name.value.trim();
         if (!title || settings.reviewTopics.some(topic => topic.name === title)) return new Notice(t('请输入未使用的专题名称。'));
         const paths = [...new Set(this.selected.filter(f => f.extension === 'md' || Array.isArray(f.children)).map(f => f.path))];
-        const topic = {name:title, paths, query:search.value, style:style.value, thoughtsOnly:thoughts.checked};
+        const topic = {name:title, paths, query:search.value, style:style.value, thoughtsOnly:thoughtFilter()};
         submit.disabled = true;
         if (await saveTopics([...settings.reviewTopics, topic])) {
           name.value = '';
@@ -296,14 +301,14 @@ function registerReview(plugin) {
         const selected = selecting ? matches.map(({source, records}) => ({source, records:records.filter(r => picked.has(r))}))
           .filter(item => item.records.length) : matches;
         save.disabled = copy.disabled = true;
-        select.disabled = search.disabled = style.disabled = thoughts.disabled = true;
+        select.disabled = search.disabled = style.disabled = thoughts.disabled = missing.disabled = true;
         list.inert = true;
         try {
           if (plain === undefined) await this.exportTopic(selected);
           else await this.copyCollection(summary, selected, plain);
         } catch (error) { if (opened(this)) notice(error); }
         finally {
-          list.inert = select.disabled = search.disabled = style.disabled = thoughts.disabled = false;
+          list.inert = select.disabled = search.disabled = style.disabled = thoughts.disabled = missing.disabled = false;
           update();
         }
       };
@@ -312,7 +317,7 @@ function registerReview(plugin) {
         count = 0;
         picked.clear();
         for (const source of sources) {
-          const records = annotationViews.filterRecords(source.records, style.value, search.value, thoughts.checked, source.filePath).map(item => item.record);
+          const records = annotationViews.filterRecords(source.records, style.value, search.value, thoughtFilter(), source.filePath).map(item => item.record);
           if (records.length) { matches.push({source, records}); count += records.length; }
         }
         update();
@@ -354,7 +359,8 @@ function registerReview(plugin) {
       };
       search.addEventListener('input', show);
       style.addEventListener('change', show);
-      thoughts.addEventListener('change', show);
+      thoughts.addEventListener('change', () => { missing.checked = false; show(); });
+      missing.addEventListener('change', () => { thoughts.checked = false; show(); });
       show();
       search.focus();
     }

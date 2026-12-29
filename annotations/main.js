@@ -874,6 +874,7 @@ const messages = {
   '已复制到剪贴板。': 'Copied to clipboard.',
   '原生高亮': 'Native highlights',
   '原生高亮（只读）': 'Native highlight (read-only)',
+  '尚未写想法': 'Without thoughts',
   '导出筛选结果（{count}）': 'Export matches ({count})',
   '复制摘录及更多操作': 'Copy excerpts and more',
   '第 {ordinal} 条标注的更多操作': 'More actions for annotation {ordinal}',
@@ -888,7 +889,8 @@ function filterRecords(records, filter, query, thoughtsOnly, path = '') {
   const filtered = [];
   for (const [index, record] of records.entries()) {
     if (filter !== 'all' && filter !== (record.native ? 'native' : record.kind === 'underline' ? 'underline' : record.color)) continue;
-    if (thoughtsOnly && !record.note?.trim()) continue;
+    // Keep the existing booleans for saved and restored filters.
+    if (thoughtsOnly && Boolean(record.note?.trim()) !== (thoughtsOnly === true)) continue;
     if (!matchFile && ![record.text, record.note].some(value => value?.toLocaleLowerCase().includes(search))) continue;
     filtered.push({ record, ordinal: index + 1 });
   }
@@ -1027,6 +1029,7 @@ function createSidebarClass(plugin) {
         searchPlaceholder: t('搜索摘录或想法'),
         color: t('筛选标注颜色'),
         thoughts: t('仅有想法'),
+        missing: t('尚未写想法'),
         clear: t('清空筛选'),
         exportAll: t('导出全部'),
         thought: t('想法'),
@@ -1069,6 +1072,11 @@ function createSidebarClass(plugin) {
       thoughts.type = 'checkbox';
       const thoughtsLabel = add(thoughtToggle, 'span');
       thoughts.addEventListener('change', () => { this.thoughtsOnly = thoughts.checked; this.render(); });
+      const missingToggle = add(filters, 'label', undefined, 'inkstone-annotation-sidebar-thoughts');
+      const missing = add(missingToggle, 'input');
+      missing.type = 'checkbox';
+      const missingLabel = add(missingToggle, 'span');
+      missing.addEventListener('change', () => { this.thoughtsOnly = missing.checked ? 'missing' : false; this.render(); });
       const clear = add(filters, 'button');
       clear.setAttribute('type', 'button');
       clear.addEventListener('click', () => { this.resetFilters(); this.render(); });
@@ -1076,7 +1084,7 @@ function createSidebarClass(plugin) {
       const exportMatches = add(selection, 'button');
       exportMatches.setAttribute('type', 'button');
       exportMatches.addEventListener('click', () => this.perform(() => plugin.exportAnnotations(this.renderedContext, this.matches)));
-      this.controls = { title, status, source, sourceName, sourceFolder, search, filter, thoughts, thoughtsLabel, clear, exportButton, selection, exportMatches, more };
+      this.controls = { title, status, source, sourceName, sourceFolder, search, filter, thoughts, thoughtsLabel, missing, missingLabel, clear, exportButton, selection, exportMatches, more };
       this.listEl = add(content, 'div', undefined, 'inkstone-annotation-sidebar-list');
     }
 
@@ -1132,9 +1140,13 @@ function createSidebarClass(plugin) {
       filter.value = this.filter;
       filter.disabled = !context;
       thoughts.setAttribute('aria-label', labels.thoughts);
-      thoughts.checked = this.thoughtsOnly;
+      thoughts.checked = this.thoughtsOnly === true;
       thoughts.disabled = !context;
       thoughtsLabel.textContent = labels.thoughts;
+      this.controls.missing.setAttribute('aria-label', labels.missing);
+      this.controls.missing.checked = this.thoughtsOnly === 'missing';
+      this.controls.missing.disabled = !context;
+      this.controls.missingLabel.textContent = labels.missing;
       clear.textContent = labels.clear;
       clear.disabled = !context;
       exportButton.textContent = labels.exportAll;
@@ -2448,7 +2460,7 @@ function registerReview(plugin) {
     typeof topic?.name === 'string' && topic.name.trim() && typeof topic.query === 'string' &&
     Array.isArray(topic.paths) && topic.paths.length && topic.paths.every(path => typeof path === 'string' && path) &&
     annotationViews.FILTERS.some(([value]) => value === topic.style))
-    .map(({name, paths, query, style, thoughtsOnly}) => ({name, paths, query, style, thoughtsOnly:thoughtsOnly === true}));
+    .map(({name, paths, query, style, thoughtsOnly}) => ({name, paths, query, style, thoughtsOnly:thoughtsOnly === 'missing' ? 'missing' : thoughtsOnly === true}));
 
   async function saveTopics(topics) {
     const previous = settings.reviewTopics;
@@ -2581,6 +2593,11 @@ function registerReview(plugin) {
       const label = filters.createEl('label');
       const thoughts = label.createEl('input', {attr: {type: 'checkbox'}});
       label.createEl('span', {text: t('仅有想法')});
+      const missingLabel = filters.createEl('label');
+      const missing = missingLabel.createEl('input', {attr:{type:'checkbox'}});
+      missingLabel.createEl('span', {text:t('尚未写想法')});
+      missing.checked = this.topic?.thoughtsOnly === 'missing';
+      const thoughtFilter = () => missing.checked ? 'missing' : thoughts.checked;
       search.value = this.topic?.query || '';
       style.value = this.topic?.style || 'all';
       thoughts.checked = this.topic?.thoughtsOnly === true;
@@ -2598,7 +2615,7 @@ function registerReview(plugin) {
         const title = name.value.trim();
         if (!title || settings.reviewTopics.some(topic => topic.name === title)) return new Notice(t('请输入未使用的专题名称。'));
         const paths = [...new Set(this.selected.filter(f => f.extension === 'md' || Array.isArray(f.children)).map(f => f.path))];
-        const topic = {name:title, paths, query:search.value, style:style.value, thoughtsOnly:thoughts.checked};
+        const topic = {name:title, paths, query:search.value, style:style.value, thoughtsOnly:thoughtFilter()};
         submit.disabled = true;
         if (await saveTopics([...settings.reviewTopics, topic])) {
           name.value = '';
@@ -2642,14 +2659,14 @@ function registerReview(plugin) {
         const selected = selecting ? matches.map(({source, records}) => ({source, records:records.filter(r => picked.has(r))}))
           .filter(item => item.records.length) : matches;
         save.disabled = copy.disabled = true;
-        select.disabled = search.disabled = style.disabled = thoughts.disabled = true;
+        select.disabled = search.disabled = style.disabled = thoughts.disabled = missing.disabled = true;
         list.inert = true;
         try {
           if (plain === undefined) await this.exportTopic(selected);
           else await this.copyCollection(summary, selected, plain);
         } catch (error) { if (opened(this)) notice(error); }
         finally {
-          list.inert = select.disabled = search.disabled = style.disabled = thoughts.disabled = false;
+          list.inert = select.disabled = search.disabled = style.disabled = thoughts.disabled = missing.disabled = false;
           update();
         }
       };
@@ -2658,7 +2675,7 @@ function registerReview(plugin) {
         count = 0;
         picked.clear();
         for (const source of sources) {
-          const records = annotationViews.filterRecords(source.records, style.value, search.value, thoughts.checked, source.filePath).map(item => item.record);
+          const records = annotationViews.filterRecords(source.records, style.value, search.value, thoughtFilter(), source.filePath).map(item => item.record);
           if (records.length) { matches.push({source, records}); count += records.length; }
         }
         update();
@@ -2700,7 +2717,8 @@ function registerReview(plugin) {
       };
       search.addEventListener('input', show);
       style.addEventListener('change', show);
-      thoughts.addEventListener('change', show);
+      thoughts.addEventListener('change', () => { missing.checked = false; show(); });
+      missing.addEventListener('change', () => { thoughts.checked = false; show(); });
       show();
       search.focus();
     }

@@ -326,3 +326,31 @@ test('saved topics reject missing sources and retain the topic on failed deletio
   assert.equal(f.plugin.settings.reviewTopics.length,1);
   assert.match(f.notices[1],/无法保存/);
 });
+
+test('missing-thoughts filter composes with styles, clears the opposite choice and survives a saved topic', async () => {
+  const f = setup();
+  f.plugin.saveData = async () => {};
+  f.notes.set(f.b,f.notes.get(f.b)+'==丙==');
+  f.plugin.recordsFor = snapshot => core.parseAnnotations(snapshot, {native:true});
+  f.plugin.reviewAnnotations([f.a,f.b]);
+  await f.modal.ready;
+  const [, thoughts, missing] = f.ui.findAll('input');
+  thoughts.checked = true;
+  thoughts.events.change();
+  missing.checked = true;
+  missing.events.change();
+  assert.equal(thoughts.checked,false);
+  assert.deepEqual(f.ui.findAll('blockquote').map(el=>el.textContent),['乙','丙']);
+  const style = f.ui.findAll('select')[0];
+  style.value = 'native';
+  style.events.change();
+  f.ui.button('保存条件').events.click();
+  f.ui.findAll('input').find(input=>input.attr.type==='text').value = '待写';
+  await f.ui.button('保存专题').events.click();
+  f.modal.close();
+  f.plugin.reviewAnnotations();
+  f.ui.button('待写').events.click();
+  await f.modal.ready;
+  assert.equal(f.ui.findAll('input')[2].checked,true);
+  assert.deepEqual(f.ui.findAll('blockquote').map(el=>el.textContent),['丙']);
+});
