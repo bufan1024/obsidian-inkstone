@@ -848,7 +848,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     return [...files.values()].sort((a, b) => a.path.localeCompare(b.path));
   }
   chooseExcerptSource() { new ExcerptSourceModal(this).open(); }
-  excerptLines(file, snapshot, path, generatedAt) {
+  headingsFor(file, snapshot) {
     const cached = this.app.metadataCache?.getFileCache(file)?.headings || [];
     const candidates = [];
     const formatted = /`|\*\*|__|~~|==|\[\[|\]\]|\[\^|!\[|\[[^\]]*\]\s*\([^)]*\)|<\/?[A-Za-z][^>]*>|<!--|-->|\*[^*\r\n]+\*|_[^_\r\n]+_/;
@@ -866,10 +866,39 @@ module.exports = class InkstoneAnnotations extends Plugin {
     }
     // Current source protection is shared across all candidates in this snapshot.
     const allowed = new Set(annotationCore.unprotectedOffsets(snapshot, candidates.map(candidate => candidate.from)));
-    const headings = candidates.filter(candidate => allowed.has(candidate.from)).map(candidate => candidate.heading);
+    return candidates.filter(candidate => allowed.has(candidate.from)).map(candidate => candidate.heading)
+      .sort((a, b) => a.position.start.offset - b.position.start.offset);
+  }
+  headingTargets(headings) {
+    const stack = [], paths = new Map(), counts = new Map();
+    for (const heading of headings) {
+      while (stack.length && stack.at(-1).level >= heading.level) stack.pop();
+      stack.push(heading);
+      const path = stack.map(item => item.heading).join('#');
+      paths.set(heading, path);
+      for (const key of new Set([heading.heading, path])) {
+        const normalized = key.toLowerCase();
+        counts.set(normalized, (counts.get(normalized) || 0) + 1);
+      }
+    }
+    for (const [heading, path] of paths) {
+      const target = [heading.heading, path].find(item => counts.get(item.toLowerCase()) === 1);
+      paths.set(heading, target && !/[#|]/.test(heading.heading) ? '#' + target : '');
+    }
+    return paths;
+  }
+  sourceLinkFor(file, snapshot, path, record) {
+    const headings = this.headingsFor(file, snapshot);
+    const section = headings.findLast(item => item.position.start.offset <= record.from);
+    const target = this.headingTargets(headings).get(section) || '';
+    return this.app.fileManager.generateMarkdownLink(file, path, target, this.t('原文'));
+  }
+  excerptLines(file, snapshot, path, generatedAt) {
+    const headings = this.headingsFor(file, snapshot);
+    const targets = this.headingTargets(headings);
+    const link = subpath => this.app.fileManager.generateMarkdownLink(file, path, subpath, this.t('原文'));
     return annotationExcerpts.buildExcerptLines({ sourceName: file.basename, records: this.recordsFor(snapshot, file.path), generatedAt,
-      sourceLink: this.app.fileManager.generateMarkdownLink(file, path, '', this.t('原文')), headings,
-      linkForHeading: heading => this.app.fileManager.generateMarkdownLink(file, path, '#' + heading.heading, this.t('原文')),
+      sourceLink: link(''), headings, linkForHeading: heading => link(targets.get(heading)),
       labelForRecord: record => this.annotationLabel(record), t: (source, params) => this.t(source, params) });
   }
   uniqueExcerptPath(base) {
