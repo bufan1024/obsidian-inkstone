@@ -28,6 +28,8 @@ COPY_FILES = {
         "src/library.cjs", "tests/library.test.cjs",
         "src/book-index.cjs", "tests/book-index.test.cjs",
         "main.js", "styles.css", "manifest.json", "LICENSE",
+        "assets/mobile-highlights.png", "assets/mobile-toolbar.png",
+        "assets/mobile-sidebar.png", "assets/mobile-review.png",
         "src/core.cjs", "src/editor.cjs", "src/views.cjs", "src/annotation-menu.cjs",
         "src/i18n.cjs", "src/excerpts.cjs", "src/plugin.cjs", "src/markings.css", "src/ui.css",
         "tests/core.test.cjs", "tests/editor.test.cjs", "tests/views.test.cjs",

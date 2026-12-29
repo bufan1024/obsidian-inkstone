@@ -44,6 +44,10 @@ THEME_FILES = (
     "preview-comic-spread.png",
     "assets/annotate.gif",
     "assets/review-export.gif",
+    "assets/mobile-reading.png",
+    "assets/mobile-details.png",
+    "assets/mobile-shelf.png",
+    "assets/mobile-comic.png",
     "examples/阅读与排版示例.md",
     "examples/划线与备注示例.md",
     "examples/漫画书架示例.md",
@@ -64,6 +68,10 @@ PLUGIN_FILES = (
     "README.en.md",
     "LICENSE",
     "examples/划线与备注示例.md",
+    "assets/mobile-highlights.png",
+    "assets/mobile-toolbar.png",
+    "assets/mobile-sidebar.png",
+    "assets/mobile-review.png",
 )
 INSTALLER_FILE = "scripts/install.py"
 SOURCE_URL = "https://github.com/bufan1024/obsidian-inkstone/blob/main/"
