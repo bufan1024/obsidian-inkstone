@@ -36,6 +36,9 @@ COPY_FILES = {
         "tests/i18n.test.cjs", "tests/excerpts.test.cjs", "tests/plugin.test.cjs", "tests/lifecycle.test.cjs", "examples/划线与备注示例.md",
     )},
     "preview-review.png": "preview-review.png",
+    "preview-paragraphs.png": "preview-paragraphs.png",
+    "preview-reading-focus.png": "preview-reading-focus.png",
+    "preview-layout.png": "preview-layout.png",
     "assets/annotate.gif": "assets/annotate.gif",
     "assets/review-export.gif": "assets/review-export.gif",
 }

@@ -14,6 +14,14 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parent.parent
+SHARED_MEDIA = (
+    "assets/annotate.gif",
+    "assets/review-export.gif",
+    "preview-review.png",
+    "preview-paragraphs.png",
+    "preview-reading-focus.png",
+    "preview-layout.png",
+)
 THEME_FILES = (
     "theme.css",
     "manifest.json",
@@ -29,7 +37,7 @@ THEME_FILES = (
     "preview-monochrome.png",
     "preview-workspace.png",
     "preview-sidebar.png",
-    "preview-review.png",
+    *SHARED_MEDIA,
     "preview-welcome.png",
     "docs/library.md",
     "docs/reading.md",
@@ -42,8 +50,6 @@ THEME_FILES = (
     "preview-comic-reading.png",
     "preview-comic-detail.png",
     "preview-comic-spread.png",
-    "assets/annotate.gif",
-    "assets/review-export.gif",
     "assets/mobile-reading.png",
     "assets/mobile-details.png",
     "assets/mobile-shelf.png",
@@ -240,10 +246,9 @@ def main() -> int:
         }
         # Shared media live above annotations/ in the checkout. Bundle them
         # locally so both the plugin-only ZIP and reading kit work offline.
-        media = ("assets/annotate.gif", "assets/review-export.gif", "preview-review.png")
-        plugin.update({name: theme[name] for name in media})
+        plugin.update({name: theme[name] for name in SHARED_MEDIA})
         for guide in ("README.md", "README.en.md"):
-            plugin[guide] = release_markdown(plugin[guide], {"../" + name: name for name in media})
+            plugin[guide] = release_markdown(plugin[guide], {"../" + name: name for name in SHARED_MEDIA})
         installer = read_project_file(INSTALLER_FILE)
         theme_version = manifest_version(theme["manifest.json"], "theme")
         plugin_version = manifest_version(plugin["manifest.json"], "plugin")

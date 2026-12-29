@@ -6,10 +6,10 @@ The theme and plugin have separate GitHub releases and community listings. Both 
 
 | Component | GitHub release | Direct runtime attachments | Community listing |
 | --- | --- | --- | --- |
-| Inkstone, light theme | [1.6.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.6.0) | `theme.css`, `manifest.json` | [Inkstone](https://community.obsidian.md/themes/inkstone) |
-| Inkstone Annotations | [1.3.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.3.0) | `main.js`, `manifest.json`, `styles.css` | [Inkstone Annotations](https://community.obsidian.md/plugins/inkstone-annotations) |
+| Inkstone, light theme | [1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) | `theme.css`, `manifest.json` | [Inkstone](https://community.obsidian.md/themes/inkstone) |
+| Inkstone Annotations | [1.4.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) | `main.js`, `manifest.json`, `styles.css` | [Inkstone Annotations](https://community.obsidian.md/plugins/inkstone-annotations) |
 
-The [reading kit](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.6.0/Inkstone-Reading-Kit-1.6.0.zip) combines theme **1.6.0** and plugin **1.3.0** for manual or scripted installation. The theme entry uses `preview.png` and supports **Light only**. The plugin retains the ID `inkstone-annotations` and can run independently.
+The [reading kit](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip) combines theme **1.7.0** and plugin **1.4.0** for manual or scripted installation. The theme entry uses `preview.png` and supports **Light only**. The plugin retains the ID `inkstone-annotations` and can run independently.
 
 ## Repository and release
 
@@ -32,7 +32,7 @@ python3 scripts/export_plugin.py --output-dir "/absolute/path/to/empty/plugin-ex
 
 ## Review notes
 
-The plugin stores annotations as HTML and native footnotes in Markdown. Progress tracking is optional and off by default. Saved progress lives in the plugin’s `data.json`. The welcome dialog can be dismissed immediately. The support button opens the GitHub project only when clicked. Starring the project is optional.
+The plugin stores annotations as HTML and native footnotes in Markdown. Progress tracking is optional and off by default. Saved progress and named review filters live in the plugin’s `data.json`. Saving a collection stores the name, source paths and filter criteria. Reopening it reads the selected files again. The welcome dialog can be dismissed immediately. The support button opens the GitHub project only when clicked. Starring the project is optional.
 
 The release previews use sample notes, this release’s components and styles, and a simulated host in isolated headless Chromium. See the [validation record](VALIDATION.md) for the scope of each check, including which tests used a native Obsidian instance.
 

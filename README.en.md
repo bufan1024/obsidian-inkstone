@@ -2,18 +2,20 @@
 
 [简体中文](README.md) · English
 
-Read long articles and comics in Obsidian. Underline a sentence, leave a thought in a footnote, and pick up where you left off. When several notes touch on the same question, bring their highlights together in one Markdown file.
+Read long articles and comics in Obsidian. Mark a passage across paragraphs, add a thought in a footnote, and pick up where you left off. When you start writing, choose excerpts from several notes and bring them together in Markdown.
 
 **[Install or update](#install-or-update)** · [Reading settings](#reading-settings) · [Review across notes](#review-across-notes) · [Comics](#comic-shelves-details-and-continuous-reading) · [☆ Star on GitHub](https://github.com/bufan1024/obsidian-inkstone)
 
-![Inkstone’s light reading layout with underlined text in a Chinese travel essay](preview.png)
+![Chinese travel essay with the sidebar filtered to the two marks that have thoughts](preview.png)
 
 | Component | What it does | Install |
 | --- | --- | --- |
-| [Inkstone 1.6.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.6.0) | Sets the reading layout, gives pictures and tables more room, and displays comic shelves and two-page spreads | [Theme listing](https://community.obsidian.md/themes/inkstone) |
-| [Inkstone Annotations 1.3.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.3.0) | Adds annotations, reading progress, cross-note review, and tools for creating chapters and indexes from local folders | [Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations) |
+| [Inkstone 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) | Sets the reading layout, gives pictures and tables more room, and displays comic shelves and two-page spreads | [Theme listing](https://community.obsidian.md/themes/inkstone) |
+| [Inkstone Annotations 1.4.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) | Adds annotations, reading progress, cross-note review, and tools for creating chapters and indexes from local folders | [Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations) |
 
 Each component works independently and requires **Obsidian 1.10.6 or later**. The theme uses plain CSS and supports the light color scheme. The plugin processes notes locally and stores marks and footnotes in the original Markdown.
+
+**New in this release** · The theme adds four optional [layout controls](#reading-settings). The companion plugin lets you [preview typography](#focus-and-resume), [mark across paragraphs](#mark-across-paragraphs) and [pick excerpts across notes](#review-across-notes). Update the two components separately.
 
 ## Mobile previews
 
@@ -48,7 +50,7 @@ Check **Settings → Appearance → Themes → Manage** for the theme and **Sett
 
 ### GitHub releases and the install script
 
-Download [Inkstone-Reading-Kit-1.6.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.6.0/Inkstone-Reading-Kit-1.6.0.zip) for theme **1.6.0** and plugin **1.3.0**, or get the [plugin release files](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.3.0) separately.
+Download [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip) for theme **1.7.0** and plugin **1.4.0**, or get the [plugin release files](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) separately.
 
 <details>
 <summary>Install or update with Python 3</summary>
@@ -131,11 +133,17 @@ body.theme-light {
 
 ## Focus and resume
 
-Run **Toggle focused reading** to hide surrounding controls temporarily. Press `Esc`, click **Exit focus**, or switch panes to restore them. The command leaves note properties unchanged.
+With the plugin enabled, open the note’s **⋯** menu and choose **Inkstone: Focused reading**. Tap **Reading** to show or hide paging and chapter controls. Select **Exit focus** or press `Esc` to bring navigation back.
+
+![Focused reading with paging, chapter navigation and the More menu in the top bar](preview-reading-focus.png)
+
+**Try a layout as you read.** With the Inkstone theme active, choose **Reading → More → Long-form reading**. Adjust the width and line height against the text in this pane. **Apply to vault** saves the settings. **Cancel** takes you back to your original position and leaves saved progress untouched. [See a layout preview](preview-layout.png)
+
+Open **Chapters** to find your place. Parent headings distinguish sections with the same name. When only some sections contain marks, choose **Only sections with annotations** to narrow the list.
 
 | Goal | Command |
 | --- | --- |
-| Turn a page with a little overlap | Previous screen / Next screen, or use ↑ / ↓ in the status bar |
+| Turn a page with a little overlap | Previous screen / Next screen, or use ↑ / ↓ in the desktop status bar |
 | See annotation counts and jump to a heading | Chapters and annotation counts |
 | Go back after jumping to a mark or heading | Return to previous position |
 | Continue in the current note or choose another recent note | Resume this note / Recent reading |
@@ -150,17 +158,25 @@ Copy the [annotation example](examples/划线与备注示例.md) into your vault
 
 ![Select text and save a thought beside the passage](assets/annotate.gif)
 
-1. Select a phrase and choose **Write a thought**. Choose a yellow highlight and type a question.
+1. Select a phrase and choose **Thought** on the toolbar. Choose a highlight style and type a question.
 2. Click **Save thought** or press `Cmd+Enter` / `Ctrl+Enter`. The style and footnote are saved together. For a quick underline or highlight, select **Mark** or use the adjacent arrow to choose a style.
 3. Click an existing mark to recolor it, edit the thought, or remove the mark while keeping the text. If you switch notes mid-draft, **Recover session thought drafts** lets you copy the draft and save it after selecting the passage again.
 
 [Selection toolbar](preview-toolbar.png) · [Thought composer](preview-selection-idea.png) · [Annotation menu](preview-annotation-menu.png) · [Full panel](preview-annotations.png) · [Live Preview](preview-live-preview.png)
 
+### Mark across paragraphs
+
+Select from the middle of one paragraph into the next and choose **Mark**. The icon shows the current color or grayscale line style. Each paragraph gets a separate mark. One undo removes the entire set.
+
+![A single selection leaves two yellow highlights across a paragraph break](preview-paragraphs.png)
+
+Use plain paragraphs separated by blank lines, each on one source line. Select a single paragraph to add a thought. If a selection crosses a heading, link or existing mark, use **Copy quote with source** in reading view to keep the passage without editing the note.
+
 ### Edit from the sidebar and export excerpts
 
 ![Filter annotations and export Markdown excerpts from the sidebar](assets/review-export.gif)
 
-Run **Open annotation sidebar**. Search excerpts and thoughts, select **With thoughts only**, and filter by color. With 12 or more annotations across multiple sections, the sidebar groups them by heading.
+Run **Open annotation sidebar**. Choose **Without thoughts** to find marks you might want to revisit. Or choose **With thoughts only** and narrow them by color or keyword. With 12 or more annotations across multiple sections, the sidebar groups them by heading.
 
 - **Export matches** saves only the filtered results. While filtering, choose **Export all** from the top **⋯** menu. It includes every annotation in the current note, even those hidden by the filters.
 - A new Markdown file beside the original includes source links, heading paths, and the snapshot time. File names get a number if needed. Use **Return to source note** in the sidebar to continue reading.
@@ -170,13 +186,15 @@ Run **Open annotation sidebar**. Search excerpts and thoughts, select **With tho
 
 ## Review across notes
 
-![Cross-note search and filters with results grouped by source](preview-review.png)
+To compare descriptions of bridges in several travel journals, try the following.
 
-Suppose you marked questions for follow-up in several interview transcripts. Give one color the label “Follow up” in settings, then use that color to find the passages again.
+1. Run **Review across notes** and choose a note or folder. You can also select several items in the file explorer and choose **Review Inkstone annotations** from the context menu.
+2. Search for **桥** (bridge) and check **With thoughts only**. Choose **Show context** to read the surrounding sentences in place. To repeat the search later, choose **Save filters**, name the collection and select **Save collection**.
+3. Choose **Select** and pick the passages to copy as Markdown or plain text, or choose **Export selected**. To export every match, choose **Done** and then **Export collection**.
 
-1. Run **Review across notes** and select a note or folder. You can also select several items in the file explorer and choose **Review Inkstone annotations** from the context menu.
-2. Search note paths, excerpts, or thoughts and narrow the results by color or **With thoughts only**. Jump to a source to read the surrounding paragraphs.
-3. Choose **Export collection** to save the matching passages to a new Markdown file. An entry’s **⋯** menu also lets you copy the source link, create a linked note, or append to an existing note after checking the destination and preview.
+**Go to source** closes the review window and opens the original note. To rerun a saved search against the latest text, reopen the collection from **Review across notes**.
+
+![Three journal entries match the search for bridges, with context expanded for the first quotation](preview-review.png)
 
 Exports are snapshots. To customize the layout, keep `{location}`, `{quote}`, and `{thought}` in the **Excerpt template**. You can add `{index}` and `{label}`. See [review and reuse](annotations/README.en.md#review-and-reuse-excerpts) and [all 25 commands](annotations/README.en.md#commands-and-undo).
 
@@ -184,15 +202,17 @@ Exports are snapshots. To customize the layout, keep `{location}`, `{quote}`, an
 
 ![Comic shelf with covers, descriptions, and chapter links](preview-comics.png)
 
-The theme can display a hand-built shelf on its own. Copy the [shelf](examples/漫画书架示例.md), [work details](examples/漫画作品详情示例.md), [continuous reading](examples/漫画连续阅读示例.md), [two-page example](examples/漫画双页阅读示例.md), and the entire [comics image folder](examples/comics/) into the same folder in your vault. Open the shelf and follow a cover’s chapter link.
+The theme can display a hand-built shelf on its own. Copy the [shelf](examples/漫画书架示例.md), [work details](examples/漫画作品详情示例.md), [continuous reading](examples/漫画连续阅读示例.md), [two-page example](examples/漫画双页阅读示例.md), and the entire [comics image folder](examples/comics/) into the same folder in your vault. Open the shelf and click **开始阅读 →** (Start reading) beneath the first cover.
 
 ![A right-to-left spread with episode 01 on the right and episode 02 on the left](preview-comic-spread.png)
 
-The example pairs right-to-left ordering with whole-page fitting. Start with episode 01 on the right and continue to episode 02 on the left.
+To match the screenshot, add `inkstone-comic-rtl` and `inkstone-comic-fit` to the two-page example’s `cssclasses`. Start with episode 01 on the right and continue to episode 02 on the left.
 
 **If you have local images**, run **Create a comic chapter from images**. Choose a folder for one chapter. Files sort naturally, so `2.jpg` precedes `10.jpg`. Choose continuous pages, a seamless strip, or two-page spreads starting on the left or right. A cover can occupy its own page. Check the count, first and last files, and output path before creating the note. The original images stay in place.
 
-**If you have chapter notes**, run **Create a reading index from a folder**. Include subfolders for multiple volumes. The index uses ordinary Markdown links. With progress enabled, matching shelf and index links can display a separate **Resume** button in Reading view.
+**If you have chapter notes**, run **Create a reading index from a folder**. Include subfolders for multiple volumes. The index uses ordinary Markdown links. Follow a chapter link from the index in reading view. Open the note menu or **More** in focused reading to go to the previous or next chapter in that list, or return to the index.
+
+With progress tracking enabled, the shortcut above an ordered book or comic chapter list shows the most recently read chapter. Choose **Continue** to resume. The percentage refers to that note alone.
 
 <details>
 <summary>Arrange a spread, strip, or chapter links by hand</summary>
@@ -231,7 +251,7 @@ Configuration folder: .obsidian (replace this if the vault uses a custom folder)
 Repository: https://github.com/bufan1024/obsidian-inkstone
 
 Please perform the installation:
-1. Clone the 1.6.0 tag into a temporary directory. Read README.en.md and INSTALL.md.
+1. Clone the 1.7.0 tag into a temporary directory. Read README.en.md and INSTALL.md.
 2. Verify that the specified vault and configuration folder exist. Check only this vault.
    Ask me if the path is missing or the configuration folder is unclear. Do not guess
    or scan other vaults. Ensure the target vault is closed before writing files.
@@ -249,7 +269,7 @@ Please perform the installation:
    Restricted mode and manually enable “Inkstone Annotations” in Community
    plugins. Do not report the plugin as enabled merely because the script succeeded.
 
-If Git or Python 3 is unavailable, explain what is missing and use the 1.6.0 reading kit's
+If Git or Python 3 is unavailable, explain what is missing and use the 1.7.0 reading kit's
 manual installation method. Do not install into any unspecified vault or stop at
 giving me instructions without carrying out the authorized installation.
 ```
@@ -260,9 +280,9 @@ The installer runs offline and needs no API key.
 
 ## Compatibility and verification
 
-Select plain text within one source line. Visual wrapping is fine. In Reading view, you can select text next to simple links or emphasis when the source position is clear. Switch to the editor for complex passages. Code, math, frontmatter, and link destinations are protected.
+To add a thought, select text within one source line. To mark across paragraphs, choose plain paragraphs separated by blank lines, one source line per paragraph. Visual wrapping is fine. In Reading view, you can select text next to simple links or emphasis when the source position is clear. Switch to the editor for complex passages. Code, math, frontmatter, and link destinations are protected.
 
-The screenshots and animations on this page use this release’s components, styles, and sample content rendered in an isolated, headless Chromium session with a simulated Obsidian interface. They contain no personal notes. See the [validation record](VALIDATION.md) for test coverage. Native mobile apps and physical e-ink devices still need testing.
+The previews use sample notes and a simulated Obsidian interface. The reading controls and annotation workflows were captured again for this release. No personal notes were used. See the [validation record](VALIDATION.md) for test coverage. Native mobile apps and physical e-ink devices still need testing.
 
 ## Development and packaging
 
