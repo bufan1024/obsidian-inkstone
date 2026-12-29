@@ -15,6 +15,14 @@
 
 两个组件都可独立使用，最低要求 **Obsidian 1.10.6**。主题是纯 CSS，只支持浅色。插件在本地处理笔记，标记和脚注保存在 Markdown 原文中。
 
+## 手机预览
+
+以下用示例笔记模拟手机上的阅读排版。点按图片可查看大图，也可[查看标注插件的手机预览](annotations/README.md#手机预览)。
+
+| 长文 | 笔记 | 书架 | 漫画 |
+| :---: | :---: | :---: | :---: |
+| [![《江南漫行记》的章节标题与正文](assets/mobile-reading.png)](assets/mobile-reading.png) | [![行旅笔记中的引文、表格和清单](assets/mobile-details.png)](assets/mobile-details.png) | [![夜路书架上的《末班列车》封面](assets/mobile-shelf.png)](assets/mobile-shelf.png) | [![《末班列车》第一话和下一话链接](assets/mobile-comic.png)](assets/mobile-comic.png) |
+
 ## 安装与更新
 
 ### 从 Obsidian 市场安装（推荐）

@@ -15,6 +15,14 @@ Read long articles and comics in Obsidian. Underline a sentence, leave a thought
 
 Each component works independently and requires **Obsidian 1.10.6 or later**. The theme uses plain CSS and supports the light color scheme. The plugin processes notes locally and stores marks and footnotes in the original Markdown.
 
+## Mobile previews
+
+These simulated phone views use sample notes in Chinese. Tap an image to enlarge it or [preview the annotation plugin on mobile](annotations/README.en.md#mobile-previews).
+
+| Prose | Notes | Shelf | Comic |
+| :---: | :---: | :---: | :---: |
+| [![Chapter heading and paragraphs in a travel essay](assets/mobile-reading.png)](assets/mobile-reading.png) | [![A travel journal with a quotation, table and packing list](assets/mobile-details.png)](assets/mobile-details.png) | [![The cover of The Last Train on a comic shelf](assets/mobile-shelf.png)](assets/mobile-shelf.png) | [![The first page of The Last Train with a link to the next chapter](assets/mobile-comic.png)](assets/mobile-comic.png) |
+
 ## Install or update
 
 ### Install from Obsidian’s community directory
