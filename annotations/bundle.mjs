@@ -12,6 +12,7 @@ const modules = {
   annotationLinked: 'linked',
   annotationReview: 'review',
   annotationLibrary: 'library',
+  annotationBookIndex: 'book-index',
   annotationExcerpts: 'excerpts',
   annotationI18n: 'i18n',
 };
