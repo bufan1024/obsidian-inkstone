@@ -12,7 +12,15 @@ const results = [];
     assert(page, 'Native Obsidian page missing');
     await page.waitForFunction(() => window.app?.workspace?.layoutReady);
     assert.equal(await page.evaluate(() => app.vault.getName()), 'Inkstone Upgrade Preview', 'Refuse to edit a non-QA vault');
-    saved = await page.evaluate(() => ({paths:app.vault.getFiles().map(file=>file.path),settings:structuredClone(app.plugins.plugins['inkstone-annotations'].settings),layout:app.workspace.getLayout()}));
+    saved = await page.evaluate(() => {
+      const plugin = app.plugins.plugins['inkstone-annotations'];
+      // Previous interaction tests may have left recoverable drafts in this session.
+      plugin.hideToolbars();
+      const state = {paths:app.vault.getFiles().map(file=>file.path), settings:structuredClone(plugin.settings),
+        layout:app.workspace.getLayout(), drafts:[...plugin.sessionDrafts]};
+      plugin.sessionDrafts.clear();
+      return state;
+    });
     page.setDefaultTimeout(6000);
     await page.setViewportSize({width:1440,height:1000});
     const run = async (name, work) => {
@@ -225,6 +233,7 @@ const results = [];
   } finally {
     if(page&&saved)await page.evaluate(async saved=>{
       const plugin=app.plugins.plugins['inkstone-annotations'];plugin.hideToolbars();for(const modal of [...plugin.modals])modal.close();plugin.sessionDrafts.clear();
+      for (const [path, draft] of saved.drafts) plugin.sessionDrafts.set(path, draft);
       plugin.settings=saved.settings;await plugin.saveData(plugin.settings);
       await app.workspace.changeLayout(saved.layout);
       for(const file of app.vault.getFiles())if(!saved.paths.includes(file.path)&&file.path.startsWith('QA/'))await app.vault.delete(file);
