@@ -143,6 +143,17 @@ class AnnotationSettings extends PluginSettingTab {
       }));
     new Setting(this.containerEl).setName(t('阅读排版')).setHeading();
     this.containerEl.createEl('p', { cls: 'inkstone-dialog-description', text: t('字号与字体使用「设置 → 外观」中的原生控制。下列预设用于 Inkstone 主题。') });
+    new Setting(this.containerEl).setName(t('记住阅读进度')).setDesc(t('在插件设置中保存最近 60 篇的路径与阅读位置。关闭后暂停记录。'))
+      .addToggle(toggle => toggle.setValue(plugin.settings.rememberProgress).onChange(value => plugin.reading.setEnabled(value)));
+    new Setting(this.containerEl).setName(t('清空阅读进度')).setDesc(t('仅移除历史位置。笔记和标注保持原样。'))
+      .addButton(button => {
+        let confirm = false;
+        button.setButtonText(t('清空记录')).onClick(async () => {
+          if (!confirm) { confirm = true; button.setButtonText(t('确认清空')); return; }
+          await plugin.reading.clearHistory();
+          this.display();
+        });
+      });
     new Setting(this.containerEl).setName(t('阅读行高')).addDropdown(dropdown => dropdown
       .addOptions({ '': t('跟随主题 / CSS'), '1.5': t('紧凑 · 1.5'), '1.75': t('舒适 · 1.75'), '2': t('宽松 · 2.0') })
       .setValue(plugin.settings.readingLineHeight || '').onChange(value => plugin.setReadingPreference('readingLineHeight', value)));
@@ -162,6 +173,8 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const t = (source, params) => this.t(source, params);
     const saved = await this.loadData() || {};
     this.settings = {
+      rememberProgress: saved.rememberProgress === true,
+      readingHistory: Array.isArray(saved.readingHistory) ? saved.readingHistory : [],
       monochrome: Boolean(saved.monochrome), toolbar: saved.toolbar !== false,
       lastKind: saved.lastKind === 'underline' ? 'underline' : 'highlight',
       lastColor: PALETTE.some(([color]) => color === saved.lastColor) ? saved.lastColor : 'yellow',
@@ -176,6 +189,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     this.toolbars = new Map(); this.toolbarStates = new WeakMap(); this.toolbarTimers = new Map(); this.readingOriginals = new Map();
     this.lastAction = null; this.lastMarkdownView = null; this.sessionDrafts = new Map();
     annotationFocus.registerFocus(this);
+    this.reading = annotationReading.registerReading(this);
     this.registerView(annotationViews.VIEW_TYPE, leaf => new (annotationViews.createSidebarClass(this))(leaf));
     this.registerEditorExtension(annotationEditor.createEditorExtension(this));
     this.registerMarkdownPostProcessor((element, context) => this.processReadingSection(element, context));
@@ -781,6 +795,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     try {
       if (!context) return;
       this.assertCurrent(context);
+      this.reading?.rememberReturn(context.view);
       this.app.workspace.setActiveLeaf(context.view.leaf, { focus: true });
       if (context.view.getMode() === 'preview') {
         const node = [...context.view.contentEl.querySelectorAll(`[data-inkstone-from="${from}"]`)].find(candidate => {
@@ -941,6 +956,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       if (!scroller) return;
       const distance = Math.max(1, scroller.clientHeight - Math.min(80, scroller.clientHeight * 0.15));
       scroller.scrollTo({ top: Math.max(0, Math.min(scroller.scrollTop + direction * distance, scroller.scrollHeight - scroller.clientHeight)), left: scroller.scrollLeft, behavior: 'instant' });
+      this.reading?.recordPage(view);
     } catch (error) { new Notice(this.t(error.message)); }
   }
 };

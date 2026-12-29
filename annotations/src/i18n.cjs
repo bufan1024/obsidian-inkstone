@@ -1,8 +1,15 @@
 'use strict';
 
 const ENGLISH = Object.freeze({
+  ...(typeof annotationReading === 'undefined' ? {} : annotationReading.messages),
   ...(typeof annotationFocus === 'undefined' ? {} : annotationFocus.messages),
   '请先闭合笔记末尾的代码块或公式块，再保存想法。': 'Close the code or math block at the end of the note before saving a thought.',
+  '记住阅读进度': 'Remember reading progress',
+  '在插件设置中保存最近 60 篇的路径与阅读位置。关闭后暂停记录。': 'Keep the last 60 paths and positions in plugin settings. Turn off to pause.',
+  '清空阅读进度': 'Clear reading history',
+  '仅移除历史位置。笔记和标注保持原样。': 'Removes saved positions only. Notes and annotations stay intact.',
+  '清空记录': 'Clear history',
+  '确认清空': 'Confirm removal',
   '黄色': 'Yellow',
   '绿色': 'Green',
   '蓝色': 'Blue',
