@@ -1,6 +1,7 @@
 'use strict';
 
 const ENGLISH = Object.freeze({
+  ...(typeof annotationBookIndex === 'undefined' ? {} : annotationBookIndex.messages),
   ...(typeof annotationLibrary === 'undefined' ? {} : annotationLibrary.messages),
   ...(typeof annotationReview === 'undefined' ? {} : annotationReview.messages),
   ...(typeof annotationLinked === 'undefined' ? {} : annotationLinked.messages),
