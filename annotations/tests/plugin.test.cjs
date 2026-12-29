@@ -775,3 +775,22 @@ test('the thought popover stays within a keyboard-reduced, translated viewport',
   assert.equal(style.top,'118px');
   assert.equal(style.left,'28px');
 });
+
+test('scene presets save once, preserve native font preferences and opt into monochrome only for e-ink', async () => {
+  const {plugin,view}=pluginFixture();
+  const saved=[];
+  plugin.saveData=async data=>saved.push({...data});
+  plugin.settings.customFont='保持原样';
+  await plugin.applyReadingPreset('prose');
+  assert.equal(saved[0].readingLineWidth,'36em');
+  assert.equal(saved[0].readingLineHeight,'1.9');
+  assert.equal(saved[0].monochrome,false);
+  await plugin.applyReadingPreset('compact');
+  assert.equal(saved[1].readingLineWidth,'48em');
+  assert.equal(saved[1].readingLineHeight,'1.6');
+  await plugin.applyReadingPreset('paper');
+  assert.equal(saved[2].monochrome,true);
+  assert.equal(saved[2].readingLineHeight,'1.85');
+  assert.equal(saved[2].customFont,'保持原样');
+  assert.equal(view.getViewData(),'<u class="inkstone-underline">宿主原文</u>');
+});

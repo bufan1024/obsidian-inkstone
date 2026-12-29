@@ -2729,6 +2729,13 @@ const ENGLISH = Object.freeze({
   '摘录模板': 'Excerpt template',
   '每条使用 {location}、{quote}、{thought}，可加 {index} 和 {label}。留空恢复默认。': 'Include {location}, {quote} and {thought}. Optional fields are {index} and {label}. Clear to reset.',
   '缺少 {location}、{quote} 或 {thought}。补齐前按默认格式导出。': 'Missing {location}, {quote} or {thought}. Default formatting will be used until the template is complete.',
+  '快速应用排版': 'Apply a reading preset',
+  '应用后仍可微调。墨水屏预设会开启灰阶，其余预设保留当前显示方式。': 'Fine-tune the settings afterwards. E-ink enables grayscale. Other presets keep the current color mode.',
+  '选择阅读场景': 'Choose a preset',
+  '舒适长文': 'Long-form reading',
+  '紧凑文档': 'Compact documents',
+  '标准阅读': 'Standard reading',
+  '墨水屏阅读': 'E-ink reading',
   '记住阅读进度': 'Remember reading progress',
   '在插件设置中保存最近 60 篇的路径与阅读位置。关闭后暂停记录。': 'Keep the last 60 paths and positions in plugin settings. Turn off to pause.',
   '清空阅读进度': 'Clear reading history',
@@ -2942,6 +2949,12 @@ return module.exports; })();
 const { Plugin, Modal, Setting, Notice, Menu, MarkdownView, PluginSettingTab, FuzzySuggestModal, Scope, setIcon } = require('obsidian');
 const { buildAnnotationPlan, buildEditAnnotationPlan, buildRemoveAnnotationPlan, parseAnnotations, projectReadingParagraph, validateSelection, applyChanges } = annotationCore;
 const PALETTE = [['yellow', '黄色'], ['green', '绿色'], ['blue', '蓝色'], ['rose', '粉色']];
+const PRESETS = {
+  standard: ['标准阅读', '40em', '1.75'],
+  prose: ['舒适长文', '36em', '1.9'],
+  compact: ['紧凑文档', '48em', '1.6'],
+  paper: ['墨水屏阅读', '', '1.85'],
+};
 const READING_PROPERTIES = ['--inkstone-line-height', '--inkstone-line-width'];
 
 class AnnotationModal extends Modal {
@@ -3080,8 +3093,6 @@ class AnnotationSettings extends PluginSettingTab {
         await plugin.saveData(plugin.settings);
         plugin.app.workspace.getLeavesOfType(annotationViews.VIEW_TYPE).forEach(leaf => leaf.view.render?.());
       }));
-    new Setting(this.containerEl).setName(t('阅读排版')).setHeading();
-    this.containerEl.createEl('p', { cls: 'inkstone-dialog-description', text: t('字号与字体使用「设置 → 外观」中的原生控制。下列预设用于 Inkstone 主题。') });
     const hint = t('每条使用 {location}、{quote}、{thought}，可加 {index} 和 {label}。留空恢复默认。');
     const template = new Setting(this.containerEl).setName(t('摘录模板')).setDesc(hint);
     template.addTextArea(input => {
@@ -3103,6 +3114,13 @@ class AnnotationSettings extends PluginSettingTab {
         plugin.app.workspace.getLeavesOfType(annotationViews.VIEW_TYPE).forEach(leaf => leaf.view.render?.());
         await plugin.saveData(plugin.settings);
       }));
+    new Setting(this.containerEl).setName(t('阅读排版')).setHeading();
+    this.containerEl.createEl('p', { cls: 'inkstone-dialog-description', text: t('字号与字体使用「设置 → 外观」中的原生控制。下列预设用于 Inkstone 主题。') });
+    new Setting(this.containerEl).setName(t('快速应用排版')).setDesc(t('应用后仍可微调。墨水屏预设会开启灰阶，其余预设保留当前显示方式。'))
+      .addDropdown(input => input.addOptions({
+        '': t('选择阅读场景'),
+        ...Object.fromEntries(Object.entries(PRESETS).map(([id, [name]]) => [id, t(name)])),
+      }).setValue('').onChange(async id => { if (id) { await plugin.applyReadingPreset(id); this.display(); } }));
     new Setting(this.containerEl).setName(t('记住阅读进度')).setDesc(t('在插件设置中保存最近 60 篇的路径与阅读位置。关闭后暂停记录。'))
       .addToggle(toggle => toggle.setValue(plugin.settings.rememberProgress).onChange(value => plugin.reading.setEnabled(value)));
     new Setting(this.containerEl).setName(t('清空阅读进度')).setDesc(t('仅移除历史位置。笔记和标注保持原样。'))
@@ -3115,10 +3133,10 @@ class AnnotationSettings extends PluginSettingTab {
         });
       });
     new Setting(this.containerEl).setName(t('阅读行高')).addDropdown(dropdown => dropdown
-      .addOptions({ '': t('跟随主题 / CSS'), '1.5': t('紧凑 · 1.5'), '1.75': t('舒适 · 1.75'), '2': t('宽松 · 2.0') })
+      .addOptions({ '': t('跟随主题 / CSS'), '1.5': t('紧凑 · 1.5'), '1.6': '1.6', '1.75': t('舒适 · 1.75'), '1.85': '1.85', '1.9': '1.9', '2': t('宽松 · 2.0') })
       .setValue(plugin.settings.readingLineHeight || '').onChange(value => plugin.setReadingPreference('readingLineHeight', value)));
     new Setting(this.containerEl).setName(t('阅读行宽')).addDropdown(dropdown => dropdown
-      .addOptions({ '': t('跟随主题 / CSS'), '32em': t('窄 · 32em'), '40em': t('标准 · 40em'), '48em': t('宽 · 48em') })
+      .addOptions({ '': t('跟随主题 / CSS'), '32em': t('窄 · 32em'), '36em': '36em', '40em': t('标准 · 40em'), '48em': t('宽 · 48em') })
       .setValue(plugin.settings.readingLineWidth || '').onChange(value => plugin.setReadingPreference('readingLineWidth', value)));
     new Setting(this.containerEl).setName(t('恢复阅读预设')).setDesc(t('恢复主题或 CSS 设置，保留原生字号与字体。'))
       .addButton(button => button.setButtonText(t('恢复默认')).onClick(async () => {
@@ -3140,10 +3158,10 @@ module.exports = class InkstoneAnnotations extends Plugin {
       monochrome: Boolean(saved.monochrome), toolbar: saved.toolbar !== false,
       lastKind: saved.lastKind === 'underline' ? 'underline' : 'highlight',
       lastColor: PALETTE.some(([color]) => color === saved.lastColor) ? saved.lastColor : 'yellow',
-      readingLineHeight: ['1.5', '1.75', '2'].includes(saved.readingLineHeight) ? saved.readingLineHeight : '',
+      readingLineHeight: ['1.5', '1.6', '1.75', '1.85', '1.9', '2'].includes(saved.readingLineHeight) ? saved.readingLineHeight : '',
       language: saved.language === 'en' ? 'en' : 'zh',
       colorLabels: Object.fromEntries(PALETTE.map(([color]) => [color, this.cleanColorLabel(saved.colorLabels?.[color])])),
-      readingLineWidth: ['32em', '40em', '48em'].includes(saved.readingLineWidth) ? saved.readingLineWidth : ''
+      readingLineWidth: ['32em', '36em', '40em', '48em'].includes(saved.readingLineWidth) ? saved.readingLineWidth : ''
     };
     this.active = true;
     this.modals = new Set(); this.documents = new Set(); this.sections = new WeakMap();
@@ -3387,6 +3405,15 @@ module.exports = class InkstoneAnnotations extends Plugin {
       if (this.settings.readingLineHeight) doc.body.style.setProperty('--inkstone-line-height', this.settings.readingLineHeight);
       if (this.settings.readingLineWidth) doc.body.style.setProperty('--inkstone-line-width', this.settings.readingLineWidth);
     }
+  }
+  async applyReadingPreset(key) {
+    if (!Object.hasOwn(PRESETS, key)) return;
+    const [, width, height] = PRESETS[key];
+    this.settings.readingLineWidth = width;
+    this.settings.readingLineHeight = height;
+    this.applyReadingPreferences();
+    if (key === 'paper') await this.setMonochrome(true);
+    else await this.saveData(this.settings);
   }
   async setReadingPreference(key, value) { this.settings[key] = value; this.applyReadingPreferences(); await this.saveData(this.settings); }
   async setMonochrome(value) {
