@@ -33,6 +33,7 @@ COPY_FILES = {
         "tests/core.test.cjs", "tests/editor.test.cjs", "tests/views.test.cjs",
         "tests/i18n.test.cjs", "tests/excerpts.test.cjs", "tests/plugin.test.cjs", "tests/lifecycle.test.cjs", "examples/划线与备注示例.md",
     )},
+    "preview-review.png": "preview-review.png",
     "assets/annotate.gif": "assets/annotate.gif",
     "assets/review-export.gif": "assets/review-export.gif",
 }
@@ -98,6 +99,9 @@ def rewrite_links(text: str, exported: set[str]) -> str:
         if url.scheme or url.netloc or not url.path or url.path in exported:
             return match.group(0)
         upstream_path = posixpath.normpath(posixpath.join("annotations", url.path))
+        if upstream_path in exported:
+            local = urlunsplit(("", "", upstream_path, url.query, url.fragment))
+            return f"{match.group(1)}({local})"
         destination = urlunsplit(("https", "github.com", f"/bufan1024/obsidian-inkstone/blob/main/{upstream_path}", url.query, url.fragment))
         return f"{match.group(1)}({destination})"
     return re.sub(r"(!?\[[^\]]*\])\(([^)]+)\)", replace, text)
@@ -109,13 +113,10 @@ def readme(data: bytes, language: str, repository: str, exported: set[str]) -> b
     text = text.replace("简体中文 · [English](README.en.md)\n", "")
     # The source guides also advertise the standalone repo. Replace that one paragraph
     # with the local distribution's release and direct-download links below.
-    text = re.sub(r"(?m)^(?:The standalone plugin release and directory submission use |Standalone plugin releases use ).*\n", "", text)
-    text = re.sub(r"(?m)^(?:独立插件发布与社区目录提交使用 |独立插件使用 ).*\n", "", text)
     downloads = " · ".join(f"[{name}]({repository}/releases/latest/download/{name})" for name in ("main.js", "manifest.json", "styles.css"))
     if language == "en":
         language_bar = "[简体中文](README.zh-CN.md) · English"
-        introduction = f"**[Install from the Obsidian marketplace (recommended)](https://community.obsidian.md/plugins/inkstone-annotations)** · **[Installation and updates](#install-and-update)**\n\nManual download (alternative): [latest release]({repository}/releases/latest) · {downloads}."
-        demos = "## Demos\n\n![Select text, choose a style, and save a thought](assets/annotate.gif)\n\n![Review annotations and export excerpts](assets/review-export.gif)"
+        introduction = f"[Latest release]({repository}/releases/latest) · {downloads}"
         text = text.replace(f"[GitHub Releases]({UPSTREAM}/releases/latest)", f"[GitHub Releases]({repository}/releases/latest)")
         text = text.replace("When using the source repository or reading kit, run this from its root directory:", f"The optional installer belongs to the [upstream theme repository]({UPSTREAM}) or its reading kit, and is not included here. Run the following only from the upstream checkout or extracted kit:")
         text = re.split(r"(?m)^## Development and license\s*$", text, maxsplit=1)[0].rstrip()
@@ -136,8 +137,7 @@ Plugin source is maintained once, in the [upstream annotations directory]({UPSTR
 """
     else:
         language_bar = "简体中文 · [English](README.md)"
-        introduction = f"**[从 Obsidian 市场安装（推荐）](https://community.obsidian.md/plugins/inkstone-annotations)** · **[安装与更新](#安装与更新)**\n\n手动下载（备选）：[最新 Release]({repository}/releases/latest) · {downloads}。"
-        demos = "## 操作演示\n\n![选中文字、选择样式并保存想法](assets/annotate.gif)\n\n![查看标注侧栏并导出摘录](assets/review-export.gif)"
+        introduction = f"[最新 Release]({repository}/releases/latest) · {downloads}"
         text = text.replace("使用完整仓库或合集中的安装脚本时", f"使用[上游主题仓库]({UPSTREAM})或合集中的安装脚本时（本独立插件仓库不含安装器）")
         text = re.split(r"(?m)^## 开发\s*$", text, maxsplit=1)[0].rstrip()
         development = f"""## 开发与许可
@@ -155,10 +155,11 @@ node --test tests/*.test.cjs
 
 [MIT 许可](LICENSE)。反馈问题请附 Obsidian 版本、系统、视图、最小笔记片段及相关 CSS 代码片段。
 """
+    text = re.sub(r"(?m)^(?:The standalone plugin release and directory submission use |Standalone plugin releases use |独立插件发布与社区目录提交使用 |独立插件使用 ).*$", lambda _: introduction, text)
     title, separator, body = text.partition("\n")
     if not separator or not title.startswith("# "):
         raise ValueError("Plugin README must start with a Markdown title")
-    result = f"{title}\n\n{language_bar}\n\n{introduction}\n\n{demos}\n\n{body.strip()}\n\n{development}"
+    result = f"{title}\n\n{language_bar}\n\n{body.strip()}\n\n{development}"
     return rewrite_links(result, exported).encode("utf-8")
 
 
