@@ -163,7 +163,11 @@ class PluginExportTests(unittest.TestCase):
             target = self.source / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(PROJECT / relative, target)
+        theme = self.source / "theme.css"
+        suffix = "\n/* author CSS */\nbody { color: inherit; }\n"
+        theme.write_text(theme.read_text(encoding="utf-8") + suffix, encoding="utf-8")
         subprocess.run(["node", str(self.source / "annotations/build.mjs")], check=True, capture_output=True, text=True)
+        self.assertTrue(theme.read_text(encoding="utf-8").endswith(suffix))
         status, _, error = self.run_export()
         self.assertEqual(status, 0, error)
         expected = {name: (self.output / name).read_bytes() for name in ("main.js", "styles.css")}
