@@ -181,7 +181,9 @@ class AnnotationSettings extends PluginSettingTab {
       .addDropdown(input => input.addOptions({
         '': t('选择阅读场景'),
         ...Object.fromEntries(Object.entries(PRESETS).map(([id, [name]]) => [id, t(name)])),
-      }).setValue('').onChange(async id => { if (id) { await plugin.applyReadingPreset(id); this.display(); } }));
+      }).setValue(Object.keys(PRESETS).find(id => PRESETS[id][1] === plugin.settings.readingLineWidth &&
+        PRESETS[id][2] === plugin.settings.readingLineHeight && (id !== 'paper' || plugin.settings.monochrome)) || '')
+      .onChange(async id => { if (id) { await plugin.applyReadingPreset(id); this.display(); } }));
     new Setting(this.containerEl).setName(t('记住阅读进度')).setDesc(t('在插件设置中保存最近 60 篇的路径与阅读位置。关闭后暂停记录。'))
       .addToggle(toggle => toggle.setValue(plugin.settings.rememberProgress).onChange(value => plugin.reading.setEnabled(value)));
     new Setting(this.containerEl).setName(t('清空阅读进度')).setDesc(t('仅移除历史位置。笔记和标注保持原样。'))
@@ -514,11 +516,67 @@ module.exports = class InkstoneAnnotations extends Plugin {
       if (this.settings.readingLineWidth) doc.body.style.setProperty('--inkstone-line-width', this.settings.readingLineWidth);
     }
   }
-  async applyReadingPreset(key) {
+  previewReadingLayout(view, controls, key, onClose) {
+    const pane = view.contentEl;
+    const win = pane.ownerDocument.defaultView;
+    const t = source => this.t(source);
+    if (!win.getComputedStyle(pane).getPropertyValue('--inkstone-paper')) {
+      new Notice(t('此排版需要墨读浅色主题。'));
+      return;
+    }
+    const panel = controls.createDiv({cls: 'inkstone-layout-preview'});
+    const select = (label, options) => {
+      const input = panel.createEl('select', {cls: 'dropdown', attr: {'aria-label': t(label)}});
+      for (const [value, text] of options) input.createEl('option', {text, attr: {value}});
+      return input;
+    };
+    const scene = select('试读排版', Object.entries(PRESETS).map(([id, [name]]) => [id, t(name)]));
+    const width = select('阅读行宽', ['', '32em', '36em', '40em', '48em'].map(x => [x, x || t('跟随主题')]));
+    const height = select('阅读行高', ['1.5', '1.6', '1.75', '1.85', '1.9', '2'].map(x => [x, x + '×']));
+    const cancel = panel.createEl('button', {text: t('取消')});
+    const apply = panel.createEl('button', {text: t('应用到本库')});
+    const hint = panel.createEl('small', {attr: {role: 'status'}});
+    const original = pane.querySelector(view.getMode() === 'preview' ? '.markdown-preview-view' : '.markdown-source-view');
+    const file = view.file;
+    const top = original?.scrollTop;
+    const update = () => {
+      pane.style.setProperty('--inkstone-preview-width', width.value || (this.settings.readingLineWidth ? '40em' : 'var(--inkstone-line-width)'));
+      pane.style.setProperty('--inkstone-preview-height', height.value);
+      const narrow = original && original.clientWidth < parseFloat(width.value) * parseFloat(win.getComputedStyle(original).fontSize);
+      const message = !original?.classList.contains('is-readable-line-width') ? '开启「可读行宽」后行宽生效。'
+        : narrow ? '当前窗格比设定行宽窄。' : '';
+      hint.textContent = [message, scene.value === 'paper' && '应用后开启灰阶'].filter(Boolean).map(t).join(' ');
+      hint.hidden = !hint.textContent;
+    };
+    const choose = () => {
+      [, width.value, height.value] = PRESETS[scene.value];
+      update();
+    };
+    const close = () => {
+      pane.style.removeProperty('--inkstone-preview-width');
+      pane.style.removeProperty('--inkstone-preview-height');
+      panel.remove();
+      onClose();
+      if (view.file === file && original?.isConnected) original.scrollTop = top;
+      return true;
+    };
+    scene.value = key;
+    scene.onchange = choose;
+    width.onchange = height.onchange = update;
+    cancel.onclick = close;
+    apply.onclick = () => {
+      if (!panel.isConnected || !this.active || view.file !== file || this.app.workspace.activeLeaf !== view.leaf) return;
+      close();
+      this.applyReadingPreset(scene.value, width.value, height.value).catch(() => new Notice(t('未能保存阅读排版。')));
+    };
+    choose();
+    scene.focus();
+    return close;
+  }
+  async applyReadingPreset(key, width, height) {
     if (!Object.hasOwn(PRESETS, key)) return;
-    const [, width, height] = PRESETS[key];
-    this.settings.readingLineWidth = width;
-    this.settings.readingLineHeight = height;
+    this.settings.readingLineWidth = width ?? PRESETS[key][1];
+    this.settings.readingLineHeight = height ?? PRESETS[key][2];
     this.applyReadingPreferences();
     if (key === 'paper') await this.setMonochrome(true);
     else await this.saveData(this.settings);

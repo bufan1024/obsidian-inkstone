@@ -807,6 +807,10 @@ test('scene presets save once, preserve native font preferences and opt into mon
   assert.equal(saved[2].monochrome,true);
   assert.equal(saved[2].readingLineHeight,'1.85');
   assert.equal(saved[2].customFont,'保持原样');
+  await plugin.applyReadingPreset('prose','32em','2');
+  assert.equal(saved[3].readingLineWidth,'32em');
+  assert.equal(saved[3].readingLineHeight,'2');
+  assert.equal(saved[3].monochrome,true);
   assert.equal(view.getViewData(),'<u class="inkstone-underline">宿主原文</u>');
 });
 
