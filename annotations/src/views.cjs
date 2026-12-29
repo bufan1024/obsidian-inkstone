@@ -30,6 +30,23 @@ function filterRecords(records, filter, query, thoughtsOnly, path = '') {
   return filtered;
 }
 
+// Both inputs follow source order. Keep duplicate headings separate by offset.
+function groupByHeading(filtered, headings) {
+  const groups = [];
+  const ancestors = [];
+  let next = 0;
+  for (const item of filtered) {
+    while (next < headings.length && headings[next].position.start.offset <= item.record.from) {
+      const heading = headings[next++];
+      while (ancestors.length && ancestors.at(-1).level >= heading.level) ancestors.pop();
+      ancestors.push(heading);
+    }
+    if (groups.at(-1)?.index !== next) groups.push({ index: next, title: ancestors.map(h => h.heading).join(' › '), items: [] });
+    groups.at(-1).items.push(item);
+  }
+  return groups;
+}
+
 function add(parent, tag, text, className) {
   const element = parent.ownerDocument.createElement(tag);
   if (text !== undefined) element.textContent = text;
@@ -60,6 +77,8 @@ function createSidebarClass(plugin) {
       this.renderedFilePath = null;
       this.renderedFilter = null;
       this.renderedLabels = null;
+      this.collapsed = new Set();
+      this.headings = null;
       this.matches = [];
     }
 
@@ -84,6 +103,18 @@ function createSidebarClass(plugin) {
       this.listen(this.app.vault, 'modify', file => {
         if (plugin.getAnnotationContext()?.filePath === file.path) this.render();
       });
+      if (this.app.metadataCache?.on) this.listen(this.app.metadataCache, 'changed', file => {
+        if (file.path === this.renderedFilePath && this.headings) {
+          const headings = plugin.headingsFor(file, this.renderedContext.snapshot);
+          if (headings.length === this.headings.length && headings.every((heading, index) => {
+            const old = this.headings[index];
+            return old.heading === heading.heading && old.level === heading.level && old.position.start.offset === heading.position.start.offset;
+          })) return;
+          this.headings = headings;
+          this.renderedLabels = null;
+          this.render();
+        }
+      });
       this.render();
     }
 
@@ -107,7 +138,9 @@ function createSidebarClass(plugin) {
       this.renderedFilePath = null;
       this.renderedFilter = null;
       this.renderedLabels = null;
+      this.headings = null;
       this.matches = [];
+      this.collapsed.clear();
       this.resetFilters();
     }
 
@@ -189,6 +222,10 @@ function createSidebarClass(plugin) {
       const filePath = context?.filePath || null;
       // Search and filters describe only the current note; a new note starts unfiltered.
       if (filePath !== this.renderedFilePath) this.resetFilters();
+      if (filePath !== this.renderedFilePath || previous?.snapshot !== context?.snapshot) {
+        this.headings = null;
+        this.collapsed.clear();
+      }
       const records = context?.records || [];
       if (this.filter === 'native' && !records.some(record => record.native)) this.filter = 'all';
       const filterState = JSON.stringify([this.filter, this.query, this.thoughtsOnly]);
@@ -263,7 +300,24 @@ function createSidebarClass(plugin) {
       } else if (!context || filtered.length === 0) {
         add(list, 'p', !context ? t('暂无当前笔记。') : records.length ? t('没有符合搜索或筛选条件的标注。') : t('当前笔记暂无标注。'), 'inkstone-annotation-sidebar-empty');
       } else {
-        this.renderCards(list, filtered, context, labels);
+        if (records.length >= 12 && !this.headings && plugin.headingsFor) this.headings = plugin.headingsFor(context.view.file, context.snapshot);
+        const groups = records.length >= 12 && this.headings?.length ? groupByHeading(filtered, this.headings) : [{items: filtered}];
+        for (const group of groups) {
+          let parent = list;
+          if (groups.length > 1) {
+            parent = add(list, 'details', undefined, 'inkstone-annotation-section');
+            const summary = add(parent, 'summary', group.title || t('正文开头'));
+            add(summary, 'span', String(group.items.length));
+            parent.open = filtering || !this.collapsed.has(group.index);
+            parent.addEventListener('toggle', () => {
+              if (!filtering && list.contains(parent)) {
+                if (parent.open) this.collapsed.delete(group.index);
+                else this.collapsed.add(group.index);
+              }
+            });
+          }
+          this.renderCards(parent, group.items, context, labels);
+        }
       }
       list.scrollTop = scrollTop;
     }

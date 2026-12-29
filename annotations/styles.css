@@ -336,6 +336,12 @@ body.inkstone-annotations-monochrome {
   color: var(--text-muted); border: 1px solid transparent; background: transparent; box-shadow: none;
 }
 .inkstone-annotation-sidebar .inkstone-excerpt-actions:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.inkstone-annotation-section { border-bottom: 1px solid var(--background-modifier-border); }
+.inkstone-annotation-section summary {
+  cursor: pointer; padding: 10px 0; overflow-wrap: anywhere; font-weight: 600;
+  color: var(--text-normal); line-height: 1.6;
+}
+.inkstone-annotation-section summary span { margin-inline-start: 8px; color: var(--text-muted); font-weight: 400; }
 .inkstone-annotation-sidebar :is(.inkstone-excerpt-actions, .inkstone-back-to-source, summary):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 @media (pointer: coarse) {
   .inkstone-annotation-sidebar :is(button.inkstone-excerpt-actions, .inkstone-back-to-source, summary) { min-height: 44px; min-width: 44px; }

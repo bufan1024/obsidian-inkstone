@@ -459,6 +459,36 @@ test('filtered export and both copy menus retain source records while the full e
   assert.equal(button(fixture.view, '导出全部').disabled, false);
 });
 
+test('long notes group by nested headings, retain duplicate sections and reopen matches during search', async () => {
+  const fixture = setup();
+  const metadata = fixture.plugin.app.metadataCache = new Events();
+  let reads = 0;
+  fixture.plugin.headingsFor = () => {
+    reads++;
+    return [['第一章',1,15], ['结论',2,35], ['结论',2,75]].map(([heading,level,offset]) => ({heading,level,position:{start:{offset}}}));
+  };
+  const records = Array.from({length:12}, (_,i) => record(i*10,'underline',null,'摘录' + i));
+  await fixture.view.onOpen();
+  assert.equal(reads, 0);
+  fixture.setContext({...fixture.context, records, snapshot:'long'});
+  fixture.view.render();
+  const groups = () => allNodes(fixture.view.contentEl).filter(node => node.tagName === 'details');
+  assert.deepEqual(groups().map(node => node.children[0].textContent), ['正文开头','第一章','第一章 › 结论','第一章 › 结论']);
+  assert.deepEqual(groups().map(node => node.children[0].children[0].textContent), ['2','2','4','4']);
+  const first = groups()[0];
+  first.open = false;
+  first.dispatchEvent(new Event('toggle'));
+  search(fixture.view,'摘录');
+  assert.ok(groups().every(group => group.open));
+  search(fixture.view,'');
+  assert.equal(groups()[0].open, false);
+  assert.equal(reads, 1);
+  metadata.emit('changed',{path:fixture.context.filePath});
+  assert.equal(reads, 2);
+  await fixture.view.onClose();
+  assert.equal(metadata.handlers.size, 0);
+});
+
 test('native highlights have their own filter, source and copy actions but no mutation controls', async () => {
   const fixture = setup();
   const native = {...record(90,'highlight','yellow','原生内容'), native:true};
