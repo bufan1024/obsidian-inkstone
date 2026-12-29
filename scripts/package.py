@@ -56,6 +56,7 @@ THEME_FILES = (
     "assets/mobile-comic.png",
     "examples/阅读与排版示例.md",
     "examples/划线与备注示例.md",
+    "examples/annotating-a-note.md",
     "examples/漫画书架示例.md",
     "examples/漫画连续阅读示例.md",
     "examples/漫画作品详情示例.md",
@@ -74,11 +75,22 @@ PLUGIN_FILES = (
     "README.en.md",
     "LICENSE",
     "examples/划线与备注示例.md",
+    "examples/annotating-a-note.md",
     "assets/mobile-highlights.png",
     "assets/mobile-toolbar.png",
     "assets/mobile-sidebar.png",
     "assets/mobile-review.png",
 )
+
+
+def english_media(files: tuple[str, ...]) -> tuple[str, ...]:
+    """Mirror only the explicitly listed screenshots and demos."""
+    return tuple(f"assets/en/{PurePosixPath(name).name}" for name in files if name.endswith((".png", ".gif")))
+
+
+THEME_FILES += english_media(THEME_FILES)
+PLUGIN_FILES += english_media(PLUGIN_FILES)
+SHARED_MEDIA += english_media(SHARED_MEDIA)
 INSTALLER_FILE = "scripts/install.py"
 SOURCE_URL = "https://github.com/bufan1024/obsidian-inkstone/blob/main/"
 AI_INSTALL_URL = SOURCE_URL + "README.md#用-codex--ai-安装"
@@ -278,6 +290,7 @@ def main() -> int:
                 ),
                 INSTALLER_FILE: installer,
                 "examples/划线与备注示例.md": theme["examples/划线与备注示例.md"],
+                "examples/annotating-a-note.md": theme["examples/annotating-a-note.md"],
             }
         )
 

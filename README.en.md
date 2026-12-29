@@ -6,7 +6,7 @@ Read long articles and comics in Obsidian. Mark a passage across paragraphs, add
 
 **[Install or update](#install-or-update)** · [Reading settings](#reading-settings) · [Review across notes](#review-across-notes) · [Comics](#comic-shelves-details-and-continuous-reading) · [☆ Star on GitHub](https://github.com/bufan1024/obsidian-inkstone)
 
-![Chinese travel essay with the sidebar filtered to the two marks that have thoughts](preview.png)
+![A Walk Through Jiangnan with the sidebar filtered to two highlights with thoughts](assets/en/preview.png)
 
 | Component | What it does | Install |
 | --- | --- | --- |
@@ -19,11 +19,11 @@ Each component works independently and requires **Obsidian 1.10.6 or later**. Th
 
 ## Mobile previews
 
-These simulated phone views use sample notes in Chinese. Tap an image to enlarge it or [preview the annotation plugin on mobile](annotations/README.en.md#mobile-previews).
+These simulated phone views use English sample notes. Tap an image to enlarge it or [preview the annotation plugin on mobile](annotations/README.en.md#mobile-previews).
 
 | Prose | Notes | Shelf | Comic |
 | :---: | :---: | :---: | :---: |
-| [![Chapter heading and paragraphs in a travel essay](assets/mobile-reading.png)](assets/mobile-reading.png) | [![A travel journal with a quotation, table and packing list](assets/mobile-details.png)](assets/mobile-details.png) | [![The cover of The Last Train on a comic shelf](assets/mobile-shelf.png)](assets/mobile-shelf.png) | [![The first page of The Last Train with a link to the next chapter](assets/mobile-comic.png)](assets/mobile-comic.png) |
+| [![Chapter heading and paragraphs in a travel essay](assets/en/mobile-reading.png)](assets/en/mobile-reading.png) | [![A travel journal with a quotation, table and packing list](assets/en/mobile-details.png)](assets/en/mobile-details.png) | [![The cover of The Last Train on a comic shelf](assets/en/mobile-shelf.png)](assets/en/mobile-shelf.png) | [![The first page of The Last Train with a link to the next chapter](assets/en/mobile-comic.png)](assets/en/mobile-comic.png) |
 
 ## Install or update
 
@@ -38,9 +38,9 @@ Open your target vault. Choose either or both components.
 <details>
 <summary>What you’ll see on first use</summary>
 
-![Welcome dialog with Start reading and Support Inkstone buttons](preview-welcome.png)
+![Welcome dialog with Start reading and Support Inkstone buttons](assets/en/preview-welcome.png)
 
-When you first enable the plugin in a vault without saved settings, choose **开始阅读** (Start reading) or dismiss the dialog. **☆ 支持墨读** (Support Inkstone) opens the GitHub project page. Starring the project is optional. You can also find the link at the bottom of plugin settings.
+When you first enable the plugin in a vault without saved settings, choose **Start reading** or dismiss the dialog. **☆ Support Inkstone** opens the GitHub project page. Starring the project is optional. You can also find the link at the bottom of plugin settings.
 
 </details>
 
@@ -111,9 +111,9 @@ In plugin settings, **Apply a reading preset** offers Standard reading, Long-for
 
 | Color highlights | E-ink grayscale |
 | --- | --- |
-| ![Four highlight colors and an underline](preview-highlights.png) | ![Solid, double, dotted, and dashed lines distinguish marks in grayscale](preview-monochrome.png) |
+| ![Four highlight colors and an underline](assets/en/preview-highlights.png) | ![Solid, double, dotted, and dashed lines distinguish marks in grayscale](assets/en/preview-monochrome.png) |
 
-[Reading settings](preview-reading-settings.png) · [Typography details](preview-details.png) · [Sample note](examples/阅读与排版示例.md)
+[Reading settings](assets/en/preview-reading-settings.png) · [Typography details](assets/en/preview-details.png) · [Sample note](examples/阅读与排版示例.md)
 
 <details>
 <summary>Customize the reading layout with CSS</summary>
@@ -135,9 +135,9 @@ body.theme-light {
 
 With the plugin enabled, open the note’s **⋯** menu and choose **Inkstone: Focused reading**. Tap **Reading** to show or hide paging and chapter controls. Select **Exit focus** or press `Esc` to bring navigation back.
 
-![Focused reading with paging, chapter navigation and the More menu in the top bar](preview-reading-focus.png)
+![Focused reading with paging, chapter navigation and the More menu in the top bar](assets/en/preview-reading-focus.png)
 
-**Try a layout as you read.** With the Inkstone theme active, choose **Reading → More → Long-form reading**. Adjust the width and line height against the text in this pane. **Apply to vault** saves the settings. **Cancel** takes you back to your original position and leaves saved progress untouched. [See a layout preview](preview-layout.png)
+**Try a layout as you read.** With the Inkstone theme active, choose **Reading → More → Long-form reading**. Adjust the width and line height against the text in this pane. **Apply to vault** saves the settings. **Cancel** takes you back to your original position and leaves saved progress untouched. [See a layout preview](assets/en/preview-layout.png)
 
 Open **Chapters** to find your place. Parent headings distinguish sections with the same name. When only some sections contain marks, choose **Only sections with annotations** to narrow the list.
 
@@ -152,29 +152,29 @@ Open **Chapters** to find your place. Parent headings distinguish sections with 
 
 ## Try it with one note
 
-Copy the [annotation example](examples/划线与备注示例.md) into your vault or open any note with a few paragraphs.
+Copy the [annotation example](examples/annotating-a-note.md) into your vault or open any note with a few paragraphs.
 
 ### Select text and write a thought
 
-![Select text and save a thought beside the passage](assets/annotate.gif)
+![Select text and save a thought beside the passage](assets/en/annotate.gif)
 
 1. Select a phrase and choose **Thought** on the toolbar. Choose a highlight style and type a question.
 2. Click **Save thought** or press `Cmd+Enter` / `Ctrl+Enter`. The style and footnote are saved together. For a quick underline or highlight, select **Mark** or use the adjacent arrow to choose a style.
 3. Click an existing mark to recolor it, edit the thought, or remove the mark while keeping the text. If you switch notes mid-draft, **Recover session thought drafts** lets you copy the draft and save it after selecting the passage again.
 
-[Selection toolbar](preview-toolbar.png) · [Thought composer](preview-selection-idea.png) · [Annotation menu](preview-annotation-menu.png) · [Full panel](preview-annotations.png) · [Live Preview](preview-live-preview.png)
+[Selection toolbar](assets/en/preview-toolbar.png) · [Thought composer](assets/en/preview-selection-idea.png) · [Annotation menu](assets/en/preview-annotation-menu.png) · [Full panel](assets/en/preview-annotations.png) · [Live Preview](assets/en/preview-live-preview.png)
 
 ### Mark across paragraphs
 
 Select from the middle of one paragraph into the next and choose **Mark**. The icon shows the current color or grayscale line style. Each paragraph gets a separate mark. One undo removes the entire set.
 
-![A single selection leaves two yellow highlights across a paragraph break](preview-paragraphs.png)
+![A single selection leaves two yellow highlights across a paragraph break](assets/en/preview-paragraphs.png)
 
 Use plain paragraphs separated by blank lines, each on one source line. Select a single paragraph to add a thought. If a selection crosses a heading, link or existing mark, use **Copy quote with source** in reading view to keep the passage without editing the note.
 
 ### Edit from the sidebar and export excerpts
 
-![Filter annotations and export Markdown excerpts from the sidebar](assets/review-export.gif)
+![Filter annotations and export Markdown excerpts from the sidebar](assets/en/review-export.gif)
 
 Run **Open annotation sidebar**. Choose **Without thoughts** to find marks you might want to revisit. Or choose **With thoughts only** and narrow them by color or keyword. With 12 or more annotations across multiple sections, the sidebar groups them by heading.
 
@@ -182,29 +182,29 @@ Run **Open annotation sidebar**. Choose **Without thoughts** to find marks you m
 - A new Markdown file beside the original includes source links, heading paths, and the snapshot time. File names get a number if needed. Use **Return to source note** in the sidebar to continue reading.
 - Enable **Show native highlights** to search, copy, locate, and export simple single-line `==highlights==` as read-only entries. Their Markdown stays intact.
 
-[Reading workspace](preview-workspace.png) · [Chapter sidebar](preview-sidebar.png) · [Sidebar and export guide](annotations/README.en.md#sidebar-and-excerpt-export)
+[Reading workspace](assets/en/preview-workspace.png) · [Chapter sidebar](assets/en/preview-sidebar.png) · [Sidebar and export guide](annotations/README.en.md#sidebar-and-excerpt-export)
 
 ## Review across notes
 
 To compare descriptions of bridges in several travel journals, try the following.
 
 1. Run **Review across notes** and choose a note or folder. You can also select several items in the file explorer and choose **Review Inkstone annotations** from the context menu.
-2. Search for **桥** (bridge) and check **With thoughts only**. Choose **Show context** to read the surrounding sentences in place. To repeat the search later, choose **Save filters**, name the collection and select **Save collection**.
+2. Search for **bridge** and check **With thoughts only**. Choose **Show context** to read the surrounding sentences in place. To repeat the search later, choose **Save filters**, name the collection and select **Save collection**.
 3. Choose **Select** and pick the passages to copy as Markdown or plain text, or choose **Export selected**. To export every match, choose **Done** and then **Export collection**.
 
 **Go to source** closes the review window and opens the original note. To rerun a saved search against the latest text, reopen the collection from **Review across notes**.
 
-![Three journal entries match the search for bridges, with context expanded for the first quotation](preview-review.png)
+![Three journal entries match the search for bridges, with context expanded for the first quotation](assets/en/preview-review.png)
 
 Exports are snapshots. To customize the layout, keep `{location}`, `{quote}`, and `{thought}` in the **Excerpt template**. You can add `{index}` and `{label}`. See [review and reuse](annotations/README.en.md#review-and-reuse-excerpts) and [all 25 commands](annotations/README.en.md#commands-and-undo).
 
 ## Comic shelves, details, and continuous reading
 
-![Comic shelf with covers, descriptions, and chapter links](preview-comics.png)
+![Comic shelf with covers, descriptions, and chapter links](assets/en/preview-comics.png)
 
-The theme can display a hand-built shelf on its own. Copy the [shelf](examples/漫画书架示例.md), [work details](examples/漫画作品详情示例.md), [continuous reading](examples/漫画连续阅读示例.md), [two-page example](examples/漫画双页阅读示例.md), and the entire [comics image folder](examples/comics/) into the same folder in your vault. Open the shelf and click **开始阅读 →** (Start reading) beneath the first cover.
+The theme can display a hand-built shelf on its own. Copy the [shelf](examples/漫画书架示例.md), [work details](examples/漫画作品详情示例.md), [continuous reading](examples/漫画连续阅读示例.md), [two-page example](examples/漫画双页阅读示例.md), and the entire [comics image folder](examples/comics/) into the same folder in your vault. The downloadable comic samples are in Chinese. Open the shelf and click **开始阅读 →** (Start reading) beneath the first cover.
 
-![A right-to-left spread with episode 01 on the right and episode 02 on the left](preview-comic-spread.png)
+![A right-to-left spread with episode 01 on the right and episode 02 on the left](assets/en/preview-comic-spread.png)
 
 To match the screenshot, add `inkstone-comic-rtl` and `inkstone-comic-fit` to the two-page example’s `cssclasses`. Start with episode 01 on the right and continue to episode 02 on the left.
 
@@ -234,7 +234,7 @@ Continuous pages and seamless strips use Reading view. Shelves, work details, an
 
 </details>
 
-[Work details](preview-comic-detail.png) · [Continuous reading and chapter links](preview-comic-reading.png) · [Layout guide in Chinese](docs/library.md)
+[Work details](assets/en/preview-comic-detail.png) · [Continuous reading and chapter links](assets/en/preview-comic-reading.png) · [Layout guide in Chinese](docs/library.md)
 
 ## Install with Codex or another AI assistant
 

@@ -12,5 +12,7 @@ await import('./bundle.mjs');
 const markings = await readFile(new URL('./src/markings.css', import.meta.url), 'utf8');
 await writeFile(themePath, theme.slice(0, theme.indexOf(start)) + start + '\n' + markings + '\n' + theme.slice(theme.indexOf(end)));
 await mkdir(new URL('./examples/', import.meta.url), { recursive: true });
-await copyFile(new URL('../examples/划线与备注示例.md', import.meta.url), new URL('./examples/划线与备注示例.md', import.meta.url));
+for (const name of ['划线与备注示例.md', 'annotating-a-note.md']) {
+  await copyFile(new URL('../examples/' + name, import.meta.url), new URL('./examples/' + name, import.meta.url));
+}
 console.log('Built the dependency-free plugin and shared annotation styles.');
