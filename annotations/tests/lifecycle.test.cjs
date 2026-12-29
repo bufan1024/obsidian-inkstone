@@ -11,9 +11,18 @@ function fixture() {
   const settings = [], opened = [], dialogs = [];
   class Modal {
     constructor() {
+      this.buttons = [];
       this.titleEl = { setText: title => { this.title = title; } };
       this.contentEl = {
         createEl: (tag, options) => { this.text = options.text; },
+        createDiv: () => ({
+          createEl: (tag, {text, cls}) => {
+            assert.equal(tag, 'button');
+            const button = { label: text, cls, addEventListener(type, fn) { this[type] = fn; } };
+            this.buttons.push(button);
+            return button;
+          },
+        }),
         empty() {},
       };
     }
@@ -145,7 +154,7 @@ test('welcome waits for manual enable and stays dismissed after reading, closing
     assert.equal(f.dialogs[0].title, '欢迎使用墨读');
     assert.match(f.dialogs[0].text,/GitHub.*Star/);
     if (dismiss === 'close') f.dialogs[0].close();
-    else f.settings.at(-1).buttons.find(button=>button.label===dismiss).click();
+    else f.dialogs[0].buttons.find(button=>button.label===dismiss).click();
     assert.equal(plugin.modals.size,0);
     assert.equal(f.saved.welcomeSeen,true);
     const reloaded = await start(f,f.saved);
@@ -174,7 +183,10 @@ test('only explicit support clicks open the main repository in either language',
     plugin.settings.language = language;
     await plugin.onUserEnable();
     assert.deepEqual(f.opened,[]);
-    const support = f.settings.at(-1).buttons.find(button => button.label.includes(language==='en'?'Support':'支持'));
+    const [startReading, support] = f.dialogs[0].buttons;
+    assert.equal(startReading.cls,'mod-cta');
+    assert.equal(startReading.label,language==='en'?'Start reading':'开始阅读');
+    assert.equal(support.label,language==='en'?'☆ Support Inkstone':'☆ 支持墨读');
     support.click();
     assert.equal(plugin.modals.size,0);
     assert.deepEqual(f.opened,[[repo,'_blank','noopener,noreferrer']]);
