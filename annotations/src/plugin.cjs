@@ -143,6 +143,20 @@ class AnnotationSettings extends PluginSettingTab {
       }));
     new Setting(this.containerEl).setName(t('阅读排版')).setHeading();
     this.containerEl.createEl('p', { cls: 'inkstone-dialog-description', text: t('字号与字体使用「设置 → 外观」中的原生控制。下列预设用于 Inkstone 主题。') });
+    const hint = t('每条使用 {location}、{quote}、{thought}，可加 {index} 和 {label}。留空恢复默认。');
+    const template = new Setting(this.containerEl).setName(t('摘录模板')).setDesc(hint);
+    template.addTextArea(input => {
+      input.setValue(plugin.settings.excerptTemplate || '').setPlaceholder('## {index} · {label}\n\n{location}\n\n{quote}\n\n{thought}');
+      input.inputEl.rows = 5;
+      const describe = value => template.setDesc(!value.trim() || annotationExcerpts.validTemplate(value)
+        ? hint : t('缺少 {location}、{quote} 或 {thought}。补齐前按默认格式导出。'));
+      describe(plugin.settings.excerptTemplate || '');
+      input.onChange(async value => {
+        describe(value);
+        plugin.settings.excerptTemplate = value;
+        await plugin.saveData(plugin.settings);
+      });
+    });
     new Setting(this.containerEl).setName(t('显示原生高亮')).setDesc(t('在侧栏和摘录中只读显示单行 ==高亮==。'))
       .addToggle(toggle => toggle.setValue(plugin.settings.nativeHighlights).onChange(async value => {
         plugin.settings.nativeHighlights = value;
@@ -180,6 +194,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const t = (source, params) => this.t(source, params);
     const saved = await this.loadData() || {};
     this.settings = {
+      excerptTemplate: typeof saved.excerptTemplate === 'string' ? saved.excerptTemplate : '',
       nativeHighlights: saved.nativeHighlights === true,
       rememberProgress: saved.rememberProgress === true,
       readingHistory: Array.isArray(saved.readingHistory) ? saved.readingHistory : [],
@@ -981,7 +996,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const headings = this.headingsFor(file, snapshot);
     const targets = this.headingTargets(headings);
     const link = subpath => this.app.fileManager.generateMarkdownLink(file, path, subpath, this.t('原文'));
-    return annotationExcerpts.buildExcerptLines({ sourceName: file.basename, records, generatedAt,
+    return annotationExcerpts.buildExcerptLines({ template:this.settings.excerptTemplate, sourceName: file.basename, records, generatedAt,
       sourceLink: link(''), headings, linkForHeading: heading => link(targets.get(heading)),
       labelForRecord: record => this.annotationLabel(record), t: (source, params) => this.t(source, params) });
   }
