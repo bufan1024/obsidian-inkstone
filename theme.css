@@ -896,7 +896,8 @@ body.theme-light {
   margin: 0;
 }
 
-.theme-light .callout[data-callout="comic-spread"] > .callout-content > :not(p) {
+.theme-light .callout[data-callout="comic-spread"] > .callout-content > :not(p),
+.theme-light .callout[data-callout="comic-spread"] > .callout-content > p:only-child {
   grid-column: 1 / -1;
 }
 
@@ -910,6 +911,16 @@ body.theme-light {
 @container inkstone-spread (min-width: 960px) {
   .theme-light .callout[data-callout="comic-spread"]:not(.is-collapsed) > .callout-content {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Place the first page on the right, preserving DOM order and captions. */
+  .theme-light .inkstone-comic-rtl .callout[data-callout="comic-spread"] > .callout-content {
+    direction: rtl;
+  }
+
+  .theme-light .inkstone-comic-rtl .callout[data-callout="comic-spread"] > .callout-content > * {
+    direction: ltr;
+    unicode-bidi: plaintext;
   }
 }
 

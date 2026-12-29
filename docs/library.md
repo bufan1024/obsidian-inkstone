@@ -15,3 +15,7 @@
 ## 漫画整页阅读
 
 把 `inkstone-comic-fit` 与 `inkstone-comic` 或 `inkstone-comic-spread` 组合使用。阅读视图会按当前窗格的可用高度等比缩小未指定尺寸的图片。明确指定宽度或高度的图片、无缝条漫和打印页面保留原有设置。
+
+## 漫画从右向左读
+
+在双页笔记中同时使用 `inkstone-comic-spread` 和 `inkstone-comic-rtl`。每组两张图，第一张排在右侧。宽度低于 960px 的分栏按原文顺序上下排列。封面和奇数尾页可以各占一个独立的 `[!comic-spread]` 组。
