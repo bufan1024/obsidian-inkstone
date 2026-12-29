@@ -65,12 +65,8 @@ SOURCE_URL = "https://github.com/bufan1024/obsidian-inkstone/blob/main/"
 AI_INSTALL_URL = SOURCE_URL + "README.md#用-codex--ai-安装"
 RELEASE_DOC_LINKS = {
     "annotations/README.en.md": SOURCE_URL + "annotations/README.en.md",
-    "annotations/README.en.md#sidebar-and-excerpt-export": SOURCE_URL + "annotations/README.en.md#sidebar-and-excerpt-export",
-    "annotations/README.en.md#commands-and-undo": SOURCE_URL + "annotations/README.en.md#commands-and-undo",
     "SUBMITTING.md": SOURCE_URL + "SUBMITTING.md",
     "annotations/README.md": SOURCE_URL + "annotations/README.md",
-    "annotations/README.md#当前笔记侧栏与摘录导出": SOURCE_URL + "annotations/README.md#当前笔记侧栏与摘录导出",
-    "annotations/README.md#完整命令与撤销": SOURCE_URL + "annotations/README.md#完整命令与撤销",
     "scripts/install.py": SOURCE_URL + "scripts/install.py",
     "scripts/package.py": SOURCE_URL + "scripts/package.py",
     "tests/native/README.md": SOURCE_URL + "tests/native/README.md",
@@ -112,9 +108,15 @@ def manifest_version(data: bytes, label: str) -> str:
 def release_markdown(data: bytes, replacements: dict[str, str]) -> bytes:
     """Keep bundled links local and point source-only links to GitHub."""
     text = data.decode("utf-8")
-    for relative, destination in replacements.items():
-        text = text.replace(f"]({relative})", f"]({destination})")
-    return text.encode("utf-8")
+    def resolve(match):
+        target = match[1]
+        path, marker, fragment = target.partition("#")
+        destination = replacements.get(target)
+        if destination is None:
+            destination = replacements.get(path, path) + marker + fragment
+        return f"]({destination})"
+
+    return re.sub(r"\]\(([^)\n]+)\)", resolve, text).encode("utf-8")
 
 
 def kit_readme(theme_version: str, plugin_version: str) -> bytes:
