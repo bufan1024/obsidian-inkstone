@@ -82,3 +82,25 @@ for (const [name, document, count] of [['plain', plain, 0], ['dense', dense, 175
   }
 }
 assert.equal(exceeded, false, `annotation paths exceeded the ${maxMs}ms median budget`);
+
+// Dense thought editing used to rescan each prefix of the document per definition.
+const {buildEditAnnotationPlan, buildRemoveAnnotationPlan} = require('../src/core.cjs');
+for (const count of [250,500,1000]) {
+  const ids = Array.from({length:count}, (_,i)=>i);
+  const document = ids.map(i=>`<u class="inkstone-underline">选段${i}</u>[^inkstone-${i}]`).join('\n\n')+
+    '\n\n'+ids.map(i=>`[^inkstone-${i}]: 观点${i}`).join('\n')+'\n';
+  for (const operation of [buildEditAnnotationPlan,buildRemoveAnnotationPlan]) {
+    const run = ()=>operation({document,from:0,note:'改过的想法'});
+    const result = parseAnnotations(applyChanges(document,run().changes));
+    assert.equal(result.length,count - Number(operation === buildRemoveAnnotationPlan));
+    assert.equal(result[0].note,operation === buildRemoveAnnotationPlan ? '观点1' : '改过的想法');
+    const timings = Array.from({length:5},()=>{
+      const start = performance.now();
+      run();
+      return performance.now() - start;
+    });
+    const medianMs = Number(timings.sort((a,b)=>a-b)[2].toFixed(2));
+    console.log(JSON.stringify({operation:operation.name,count,medianMs}));
+    assert.ok(medianMs <= maxMs);
+  }
+}
