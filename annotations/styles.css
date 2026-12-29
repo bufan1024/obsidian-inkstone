@@ -315,7 +315,19 @@ body.inkstone-annotations-monochrome .inkstone-selection-toolbar .inkstone-toolb
   .inkstone-reading-navigation button { min-height: 44px; min-width: 44px; }
 }
 
-.inkstone-annotation-menu { width: 300px; padding: 8px; line-height: 1.4; }
+.inkstone-annotation-menu {
+  width: 300px;
+  padding: 8px;
+  line-height: 1.4;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.inkstone-annotation-menu-composer-actions {
+  position: sticky;
+  bottom: 0;
+  background-color: var(--background-primary);
+}
 .inkstone-annotation-menu-styles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
 .inkstone-annotation-menu .inkstone-toolbar-style { padding-inline: 3px; gap: 4px; }
 .inkstone-annotation-menu .inkstone-toolbar-dot { width: 14px; height: 14px; flex-basis: 14px; }
