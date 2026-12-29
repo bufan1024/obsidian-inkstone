@@ -3443,8 +3443,11 @@ module.exports = class InkstoneAnnotations extends Plugin {
         catch (error) { new Notice(this.t(error.message)); }
         return;
       }
-      if (event.key === 'Escape') this.dismissToolbar(doc, true);
-      else this.scheduleToolbar(doc);
+      if (event.key === 'Escape') {
+        if (event.isComposing || event.defaultPrevented) return;
+        if (this.toolbars.has(doc)) event.preventDefault?.();
+        this.dismissToolbar(doc, true);
+      } else this.scheduleToolbar(doc);
     });
     for (const name of ['selectionchange', 'pointerup', 'keyup', 'touchend']) this.registerDomEvent(doc, name, () => this.scheduleToolbar(doc));
     this.registerDomEvent(doc, 'scroll', event => {
