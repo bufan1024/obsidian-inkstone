@@ -22,6 +22,7 @@ COPY_FILES = {
         "src/focus.cjs", "tests/focus.test.cjs", "src/focus.css",
         "src/reading.cjs", "tests/reading.test.cjs", "src/reading.css",
         "src/chapters.cjs", "tests/chapters.test.cjs",
+        "src/review.css",
         "main.js", "styles.css", "manifest.json", "LICENSE",
         "src/core.cjs", "src/editor.cjs", "src/views.cjs", "src/annotation-menu.cjs",
         "src/i18n.cjs", "src/excerpts.cjs", "src/plugin.cjs", "src/markings.css", "src/ui.css",

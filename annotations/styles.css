@@ -324,3 +324,19 @@ body.inkstone-annotations-monochrome {
 .inkstone-toolbar-style > span:not(.inkstone-toolbar-dot),
 .inkstone-annotation-choice > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inkstone-annotation-choice { min-width: 0; max-width: 100%; }
+
+/* Sidebar menus, export results and chapter groups. */
+.inkstone-annotation-sidebar-header { max-height: 70%; overflow-y: auto; }
+.inkstone-annotation-sidebar-toolbar .inkstone-export-matches:not(:empty) { flex-basis: 100%; }
+.inkstone-annotation-sidebar-toolbar .inkstone-export-matches:empty { display: none; }
+.inkstone-annotation-sidebar-toolbar .inkstone-export-matches button { width: 100%; }
+.inkstone-annotation-card-index { margin-inline-start: auto; }
+.inkstone-annotation-sidebar .inkstone-excerpt-actions {
+  flex-shrink: 0; padding: 0; min-width: 30px; min-height: 30px; margin: 0;
+  color: var(--text-muted); border: 1px solid transparent; background: transparent; box-shadow: none;
+}
+.inkstone-annotation-sidebar .inkstone-excerpt-actions:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.inkstone-annotation-sidebar :is(.inkstone-excerpt-actions, .inkstone-back-to-source, summary):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (pointer: coarse) {
+  .inkstone-annotation-sidebar :is(button.inkstone-excerpt-actions, .inkstone-back-to-source, summary) { min-height: 44px; min-width: 44px; }
+}

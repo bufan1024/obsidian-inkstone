@@ -702,3 +702,26 @@ test('read-only highlights never take over the native editor or accept marking c
   plugin.settings.nativeHighlights=false;
   assert.equal(plugin.getAnnotationContext().records.length,1);
 });
+
+test('filtered exports and clipboard retain only chosen current records and reject later source edits', async () => {
+  const f = pluginFixture('<u class="inkstone-underline">第一句</u> 和 <u class="inkstone-underline">第二句</u>');
+  const {plugin,view} = f;
+  const files=[], copies=[];
+  plugin.app.fileManager = {generateMarkdownLink:()=> '[[host]]'};
+  plugin.app.vault = {getAbstractFileByPath(){},async create(path,text){files.push(text);return {path}}};
+  plugin.app.workspace.getLeaf=()=>({openFile:async()=>{}});
+  view.containerEl.ownerDocument.defaultView = {navigator:{clipboard:{writeText:async value=>copies.push(value)}}};
+  const context=plugin.getAnnotationContext(), only=[context.records[1]];
+  await plugin.exportAnnotations(context,only);
+  assert.match(files[0],/第二句/);
+  assert.doesNotMatch(files[0],/第一句/);
+  assert.equal(plugin.lastExport.count,1);
+  await plugin.copyExcerpts(context,only,true);
+  assert.deepEqual(copies,['第二句']);
+  await plugin.copyExcerpts(context,only);
+  assert.match(copies[1],/> 第二句/);
+  f.setText('已更新');
+  await plugin.exportAnnotations(context,only);
+  assert.equal(files.length,1);
+  assert.match(f.notices.at(-1),/变化/);
+});
