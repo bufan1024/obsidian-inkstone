@@ -73,6 +73,8 @@ python3 scripts/install.py --vault "/你的笔记库绝对路径" --update
 
 墨读默认使用白底、深灰正文、1.75 倍行高和 40em 行宽。字体与字号跟随「设置 → 外观」，使用设备已有字体。正文按窗格宽度调整页边距，长代码与宽表格可在内容区域内横向滚动。
 
+如果已安装 [Style Settings](https://community.obsidian.md/plugins/obsidian-style-settings)，可在其中的「墨读」调整宽图与宽表上限、漫画正文宽度、书架与双页宽度、漫画页间距。无需安装标注插件。无缝条漫始终保持零间距。
+
 在笔记属性 `cssclasses` 中添加以下类名，可单独调整一篇笔记的阅读视图。删除类名即可恢复。
 
 | 类名 | 阅读效果 |
