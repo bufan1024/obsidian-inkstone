@@ -148,6 +148,7 @@ const ENGLISH = Object.freeze({
   '笔记正在更新，请重新点击标注。': 'The note is updating. Click the annotation again.',
   '请在当前笔记中重新选择文字。': 'Select the text again in the current note.',
   '请一次只选择一段文字。': 'Select one passage at a time.',
+  '切换到编辑视图': 'Switch to editor',
   '此段含有复杂格式，请切换到编辑视图标注。': 'This passage has complex formatting. Switch to the editor to annotate it.',
   '笔记正在更新，请重新选择文字后标注。': 'The note is updating. Select the text again before annotating.',
   '请先选中笔记中的普通文字，再添加标注。': 'Select plain text in the note before adding an annotation.',

@@ -725,3 +725,39 @@ test('filtered exports and clipboard retain only chosen current records and reje
   assert.equal(files.length,1);
   assert.match(f.notices.at(-1),/变化/);
 });
+
+test('the reading selection maps only plain ranges before or after formatting', () => {
+  const text='前文 **重复** [[书|重复]] 重复';
+  const {plugin,view}=pluginFixture(text);
+  const doc=view.containerEl.ownerDocument;
+  const node={nodeValue:'前文 重复 重复 重复'};
+  const p={contains:()=>true};
+  node.parentElement={closest:selector=>selector==='p'?p:null};
+  const range={startContainer:node,endContainer:node,startOffset:9,endOffset:11};
+  doc.getSelection=()=>({isCollapsed:false,getRangeAt:()=>range});
+  doc.createTreeWalker=()=>{let done=false;return {nextNode:()=>done?null:(done=true,node)}};
+  plugin.readingSection=()=>({snapshot:text,lineOffset:0,projection:core.projectReadingParagraph(text)});
+  assert.equal(plugin.captureReading(view).from,text.lastIndexOf('重复'));
+  range.startOffset=0;
+  assert.throws(()=>plugin.captureReading(view),/复杂格式/);
+});
+
+test('explicit unsupported selection actions cannot switch a different note into the editor', async () => {
+  const f=pluginFixture('**粗体**'), doc=f.node.ownerDocument;
+  const controls=[];
+  doc.createDocumentFragment=()=>({append(){}});
+  doc.createTextNode=text=>text;
+  doc.createElement=()=>({addEventListener(type,fn){if(type==='click')controls.push(fn)}});
+  doc.getSelection=()=>({toString:()=> '粗体'});
+  const states=[];
+  f.view.leaf.getViewState=()=>({state:{mode:'preview',file:'host.md'}});
+  f.view.leaf.setViewState=async value=>states.push(value.state);
+  f.plugin.selectionError(new Error('此选区含有复杂格式，请切换到编辑视图标注。'));
+  assert.equal(controls.length,2);
+  f.setText('已切换');
+  await controls[0]();
+  assert.deepEqual(states,[]);
+  f.plugin.selectionError(new Error('此段含有复杂格式，请切换到编辑视图标注。'));
+  await controls[2]();
+  assert.deepEqual(states.map(s=>s.mode),['source']);
+});

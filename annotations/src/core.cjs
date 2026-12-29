@@ -576,6 +576,9 @@ function projectReadingParagraph(raw) {
   let text = '';
   const starts = [];
   const ends = [];
+  // Only project simple surrounding syntax. A sentinel makes each formatted
+  // span read-only even if its visible text repeats elsewhere in the line.
+  const formats = /(\*\*|__|\*|_|~~|==)([^*_~=<>`\[\]]+?)\1|\[\[([^\[\]|<>]+)(?:\|([^\[\]|<>]+))?\]\]|\[([^\[\]<>]+)\]\([^()\s]+\)/y;
   for (let offset = 0; offset < raw.length;) {
     if (raw[offset] === '<' && /^<(?:\/?[A-Za-z]|!|\?)/.test(raw.slice(offset))) {
       const annotation = annotationAt(raw, offset);
@@ -589,6 +592,18 @@ function projectReadingParagraph(raw) {
     }
     const reference = raw.slice(offset).match(/^\[\^[^\]\r\n]+\](?!:)/);
     if (reference) { offset += reference[0].length; continue; }
+    if ('*_~=['.includes(raw[offset]) && raw[offset - 1] !== '!' && !isEscaped(raw, offset)) {
+      formats.lastIndex = offset;
+      const match = formats.exec(raw);
+      if (match) {
+        const visible = projectText(match[2] ?? match[4] ?? match[3] ?? match[5]);
+        if (!visible) return null;
+        text += visible.text;
+        for (let i = 0; i < visible.text.length; i++) { starts.push(-1); ends.push(-1); }
+        offset = formats.lastIndex;
+        continue;
+      }
+    }
     const entity = raw[offset] === '&' ? entityAt(raw, offset) : null;
     if (entity && entity.value === undefined) return null;
     const length = entity ? entity.length : 1;
