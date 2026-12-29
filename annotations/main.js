@@ -1857,7 +1857,7 @@ function registerReading(plugin) {
   const returns = new WeakMap();
   const books = new WeakMap();
   const documents = new Set();
-  let intent = null, pending = null, timer = null;
+  let intent = null, pending = null, timer = null, previewing = null;
   settings.readingHistory = cleanHistory(settings.readingHistory);
   const find = path => settings.readingHistory.find(item => item.path === path);
   const label = entry => t('续读 {percent}%', { percent: Math.round(entry.ratio * 100) });
@@ -2049,7 +2049,7 @@ function registerReading(plugin) {
   }
 
   function recordPage(view) {
-    if (!settings.rememberProgress || !view?.file) return;
+    if (!settings.rememberProgress || !view?.file || view === previewing) return;
     const scroller = scrollerFor(view);
     if (!scroller?.clientHeight || scroller.scrollHeight <= scroller.clientHeight) return;
     if (pending && pending.path !== view.file.path) flush();
@@ -2075,7 +2075,7 @@ function registerReading(plugin) {
       if (!settings.rememberProgress) return;
       if (event.type === 'pointerdown') intent = null;
       const view = workspace.getActiveViewOfType(MarkdownView);
-      if (!view?.file || view.containerEl.ownerDocument !== doc) return;
+      if (!view?.file || view === previewing || view.containerEl.ownerDocument !== doc) return;
       const scroller = scrollerFor(view);
       if (!scroller || (event.type === 'pointerdown' && event.target !== scroller)) return;
       if (event.type !== 'keydown' && !scroller.contains(event.target)) return;
@@ -2187,6 +2187,18 @@ function registerReading(plugin) {
     currentLine(view) {
       const scroller = scrollerFor(view);
       return scroller?.clientHeight ? capture(plugin, view, scroller).line : undefined;
+    },
+    beginLayoutPreview(view) {
+      if (pending?.view === view) flush();
+      intent = null;
+      previewing = view;
+      const { file } = view;
+      const scroller = scrollerFor(view);
+      const top = scroller?.scrollTop;
+      return () => {
+        previewing = null;
+        if (view.file === file && scroller?.isConnected) scroller.scrollTop = top;
+      };
     },
     async setEnabled(enabled) {
       cancelPending();
@@ -3964,8 +3976,8 @@ module.exports = class InkstoneAnnotations extends Plugin {
       if (value) doc.body.style.setProperty(name, value, priority); else doc.body.style.removeProperty(name);
     }
   }
-  applyReadingPreferences() {
-    for (const doc of this.documents) {
+  applyReadingPreferences(documents = this.documents) {
+    for (const doc of documents) {
       this.restoreReadingProperties(doc);
       if (this.settings.readingLineHeight) doc.body.style.setProperty('--inkstone-line-height', this.settings.readingLineHeight);
       if (this.settings.readingLineWidth) doc.body.style.setProperty('--inkstone-line-width', this.settings.readingLineWidth);
@@ -3979,6 +3991,11 @@ module.exports = class InkstoneAnnotations extends Plugin {
       new Notice(t('此排版需要墨读浅色主题。'));
       return;
     }
+    const restorePosition = this.reading.beginLayoutPreview(view);
+    // Read the actual theme/snippet width without the saved vault override.
+    this.restoreReadingProperties(pane.ownerDocument);
+    const themeWidth = win.getComputedStyle(pane).getPropertyValue('--inkstone-line-width');
+    this.applyReadingPreferences([pane.ownerDocument]);
     const panel = controls.createDiv({cls: 'inkstone-layout-preview'});
     const select = (label, options) => {
       const input = panel.createEl('select', {cls: 'dropdown', attr: {'aria-label': t(label)}});
@@ -3993,9 +4010,8 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const hint = panel.createEl('small', {attr: {role: 'status'}});
     const original = pane.querySelector(view.getMode() === 'preview' ? '.markdown-preview-view' : '.markdown-source-view');
     const file = view.file;
-    const top = original?.scrollTop;
     const update = () => {
-      pane.style.setProperty('--inkstone-preview-width', width.value || (this.settings.readingLineWidth ? '40em' : 'var(--inkstone-line-width)'));
+      pane.style.setProperty('--inkstone-preview-width', width.value || themeWidth);
       pane.style.setProperty('--inkstone-preview-height', height.value);
       const narrow = original && original.clientWidth < parseFloat(width.value) * parseFloat(win.getComputedStyle(original).fontSize);
       const message = !original?.classList.contains('is-readable-line-width') ? '开启「可读行宽」后行宽生效。'
@@ -4012,7 +4028,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       pane.style.removeProperty('--inkstone-preview-height');
       panel.remove();
       onClose();
-      if (view.file === file && original?.isConnected) original.scrollTop = top;
+      restorePosition();
       return true;
     };
     scene.value = key;

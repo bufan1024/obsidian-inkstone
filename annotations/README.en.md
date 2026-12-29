@@ -145,7 +145,9 @@ In the example, a search for **桥** (bridge) with **With thoughts only** checke
 
 ## Reading and chapters
 
-- **Navigate chapters** after following an ordered index link in reading view. The note menu or **More** in focused reading lets you move to adjacent chapters or go back to the index, even without progress tracking.\n- **Continue reading from an index** when progress tracking is on. The shortcut above an ordered book or comic chapter list shows the most recently read chapter and the percentage within that note.\n- **Toggle focused reading** temporarily hides navigation. You can also enter focus from the current note’s **⋯** menu. Tap the reading control to show or hide paging and chapter controls. Other split panes remain available. Choose **Exit focus**, press `Esc` or repeat the command to return.
+- **Navigate chapters** after following an ordered index link in reading view. The note menu or **More** in focused reading lets you move to adjacent chapters or go back to the index, even without progress tracking.
+- **Continue reading from an index** when progress tracking is on. The shortcut above an ordered book or comic chapter list shows the most recently read chapter and the percentage within that note.
+- **Toggle focused reading** temporarily hides navigation. You can also enter focus from the current note’s **⋯** menu. Tap the reading control to show or hide paging and chapter controls. Other split panes remain available. Choose **Exit focus**, press `Esc` or repeat the command to return.
 - **Chapters and annotation counts** lets you search headings and jump to a section. The list identifies your current section when possible, distinguishes duplicate headings by their parents, and lets you filter out empty sections. Subsections have their own counts. After jumping to a heading or mark or resuming a note, **Return to previous position** returns once to the most recent starting point in that pane.
 - **Remember reading progress** is off by default. Turn it on, scroll or page through a note and pause briefly. Next time, use **Recent reading** or **Resume this note**. Repeated passages, major edits or images still loading can affect positioning.
 - **Create a comic chapter from images** reads local images directly in the chosen folder in natural filename order. Choose continuous pages, a seamless strip or two-page spreads starting on the left or right. **Create a reading index from a folder** links chapter notes and can include subfolders. Check the preview before creating the new Markdown file. Original files stay intact. Comic layouts use the Inkstone light theme.
@@ -154,7 +156,7 @@ The plugin stores up to 60 reading positions in the vault’s plugin `data.json`
 
 ## Toolbar, reading settings, and paging
 
-In focused reading, choose **Reading → More** to try a preset and adjust line width and height in this pane. **Apply to vault** saves the changes. **Cancel** or `Esc` discards the preview. E-ink turns on grayscale only when you apply it.
+In focused reading, choose **Reading → More** to try a preset and adjust line width and height in this pane. **Apply to vault** saves the changes. **Cancel** or `Esc` discards the preview. Scrolling during a preview leaves saved progress untouched. E-ink turns on grayscale only when you apply it.
 
 The toolbar offers **Copy**, **Mark**, **Write a thought** and **More**. The mark icon previews the color or grayscale line style. For complex selections in reading view, **Copy quote with source** copies the text with a link to the note. Scroll or press `Esc` to dismiss the toolbar. If you turn off **Quick annotation toolbar**, the context menu and command palette remain available.
 

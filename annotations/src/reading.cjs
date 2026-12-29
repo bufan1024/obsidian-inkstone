@@ -168,7 +168,7 @@ function registerReading(plugin) {
   const returns = new WeakMap();
   const books = new WeakMap();
   const documents = new Set();
-  let intent = null, pending = null, timer = null;
+  let intent = null, pending = null, timer = null, previewing = null;
   settings.readingHistory = cleanHistory(settings.readingHistory);
   const find = path => settings.readingHistory.find(item => item.path === path);
   const label = entry => t('续读 {percent}%', { percent: Math.round(entry.ratio * 100) });
@@ -360,7 +360,7 @@ function registerReading(plugin) {
   }
 
   function recordPage(view) {
-    if (!settings.rememberProgress || !view?.file) return;
+    if (!settings.rememberProgress || !view?.file || view === previewing) return;
     const scroller = scrollerFor(view);
     if (!scroller?.clientHeight || scroller.scrollHeight <= scroller.clientHeight) return;
     if (pending && pending.path !== view.file.path) flush();
@@ -386,7 +386,7 @@ function registerReading(plugin) {
       if (!settings.rememberProgress) return;
       if (event.type === 'pointerdown') intent = null;
       const view = workspace.getActiveViewOfType(MarkdownView);
-      if (!view?.file || view.containerEl.ownerDocument !== doc) return;
+      if (!view?.file || view === previewing || view.containerEl.ownerDocument !== doc) return;
       const scroller = scrollerFor(view);
       if (!scroller || (event.type === 'pointerdown' && event.target !== scroller)) return;
       if (event.type !== 'keydown' && !scroller.contains(event.target)) return;
@@ -498,6 +498,18 @@ function registerReading(plugin) {
     currentLine(view) {
       const scroller = scrollerFor(view);
       return scroller?.clientHeight ? capture(plugin, view, scroller).line : undefined;
+    },
+    beginLayoutPreview(view) {
+      if (pending?.view === view) flush();
+      intent = null;
+      previewing = view;
+      const { file } = view;
+      const scroller = scrollerFor(view);
+      const top = scroller?.scrollTop;
+      return () => {
+        previewing = null;
+        if (view.file === file && scroller?.isConnected) scroller.scrollTop = top;
+      };
     },
     async setEnabled(enabled) {
       cancelPending();
