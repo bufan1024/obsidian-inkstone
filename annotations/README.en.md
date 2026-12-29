@@ -77,7 +77,7 @@ The first command previews the changes. For a first installation, omit `--update
 
 A thought is a native footnote at the end of the note. Use the footnote’s return link to jump back to the passage. Close any unfinished code or math block at the end of the file before saving a new footnote.
 
-**Keep the selection within one source line.** Visual wrapping is fine. In reading view you can select plain text beside simple bold, italic or linked text, existing annotations and footnotes when the paragraph can be mapped accurately. If a complex-format warning appears, choose **Switch to editor** and reselect the words, or **Copy** the selected text. See [selection limits](#saved-format-and-selection-limits).
+**Mark across paragraphs** by selecting consecutive plain paragraphs separated by blank lines, each occupying one source line. You can start or end mid-paragraph. Each paragraph gets its own mark and one undo restores them all. Select just one paragraph to write a thought. Visual wrapping is fine. In reading view you can select plain text beside simple bold, italic or linked text, existing annotations and footnotes when the paragraph can be mapped accurately. If a complex-format warning appears, choose **Switch to editor** and reselect the words, or **Copy** the selected text. See [selection limits](#saved-format-and-selection-limits).
 
 ## Edit or remove an existing annotation
 
@@ -230,7 +230,7 @@ Inkstone uses HTML for marks and native Obsidian footnotes for thoughts. You can
 
 The color classes are `inkstone-yellow`, `inkstone-green`, `inkstone-blue` and `inkstone-rose`. With the plugin disabled, the Inkstone theme still displays saved marks and native footnotes.
 
-Leave heading, list and quote prefixes outside your selection. Inkstone protects properties, code, math, HTML tags and attributes, comments, unsupported HTML content, link targets and reference identifiers. Selections spanning source lines or complete Markdown or HTML structures are rejected. After switching notes, disabling the plugin or editing the source, reselect the passage before saving.
+Leave heading, list and quote prefixes outside your selection. Inkstone protects properties, code, math, HTML tags and attributes, comments, unsupported HTML content, link targets and reference identifiers. A selection crossing headings, links, lists, existing marks or other complex structures is rejected in full. Use **Copy quote with source** to keep the passage. After switching notes, disabling the plugin or editing the source, reselect the passage before saving.
 
 The demos and screenshots use this version’s components and styles, sample notes and a simulated Obsidian host in an isolated headless browser. See the [validation record](https://github.com/bufan1024/obsidian-inkstone/blob/main/VALIDATION.md) for coverage by version. Native mobile apps and physical e-ink devices still need testing.
 
