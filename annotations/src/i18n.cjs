@@ -1,6 +1,7 @@
 'use strict';
 
 const ENGLISH = Object.freeze({
+  '请先闭合笔记末尾的代码块或公式块，再保存想法。': 'Close the code or math block at the end of the note before saving a thought.',
   '黄色': 'Yellow',
   '绿色': 'Green',
   '蓝色': 'Blue',

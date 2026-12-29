@@ -652,3 +652,15 @@ test('batch offset protection skips HTML-looking syntax in code and respects clo
   }
   assert.deepEqual(unprotectedOffsets('正文', [-1, 2, 1.5]), []);
 });
+
+test('appending thoughts refuses unclosed protected blocks but leaves ordinary highlights available', () => {
+  for (const [start, close] of [['```js\n42', '```'], ['~~~\n42','~~~'], ['$$\na+b','$$']]) {
+    const document = '正文\n\n' + start;
+    const options = {document,from:0,to:2,kind:'underline'};
+    const marked = applyChanges(document, buildAnnotationPlan(options).changes);
+    assert.throws(() => buildAnnotationPlan({...options,note:'想法'}), /闭合/);
+    assert.throws(() => buildEditAnnotationPlan({document:marked,from:0,note:'想法'}), /闭合/);
+    const fixed = document + '\n' + close;
+    assert.equal(parseAnnotations(applyChanges(fixed,buildAnnotationPlan({...options,document:fixed,note:'想法'}).changes))[0].note,'想法');
+  }
+});

@@ -658,6 +658,10 @@ function appendFootnote(document, changes, id, note) {
   const newline = document.includes('\r\n') ? '\r\n' : '\n';
   const separator = document.endsWith(newline + newline) ? '' : document.endsWith(newline) ? newline : newline + newline;
   const append = separator + formatFootnote(id, note, newline);
+  // Only append where the parser will recognize the new definition.
+  if (buildProtectedLineIndex(document + append)[document.length + separator.length]) {
+    throw new Error('请先闭合笔记末尾的代码块或公式块，再保存想法。');
+  }
   const ending = changes.find(change => change.to === document.length);
   if (ending) ending.text += append;
   else changes.push({ from: document.length, to: document.length, text: append });
@@ -1347,6 +1351,7 @@ const annotationI18n = (() => { const module = { exports: {} };
 'use strict';
 
 const ENGLISH = Object.freeze({
+  '请先闭合笔记末尾的代码块或公式块，再保存想法。': 'Close the code or math block at the end of the note before saving a thought.',
   '黄色': 'Yellow',
   '绿色': 'Green',
   '蓝色': 'Blue',
