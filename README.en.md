@@ -95,6 +95,8 @@ For updates, back up the existing files and replace just the two theme files or 
 
 Inkstone uses dark gray text on white, with a default line height of 1.75 and a reading width of 40em. Set the font and font size under **Settings → Appearance**. The theme uses the fonts on your device. Margins adapt to the width of each pane, and wide tables and code blocks scroll within their own areas.
 
+With optional [Style Settings](https://community.obsidian.md/plugins/obsidian-style-settings), open **Inkstone** to tune the maximum width for wide images and tables, comic page width, shelf and spread width, and page gap. Seamless strips keep a zero gap. These controls work without the annotations plugin.
+
 Add these names to an individual note’s `cssclasses` property to customize Reading view. Remove them to return to the defaults.
 
 | Class | Effect |

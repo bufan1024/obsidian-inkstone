@@ -4,14 +4,62 @@
  * No network resources, scripts, or plugin dependencies. License: MIT.
  */
 
-/* Change these values in a CSS snippet to tune the reading experience. */
-body.theme-light {
-  --inkstone-line-height: 1.75;
-  --inkstone-line-width: 40em;
+/* @settings
+
+name: Inkstone
+name.zh: 墨读
+id: inkstone
+settings:
+  - id: inkstone-wide-width
+    title: Wide images and tables (rem)
+    title.zh: 宽图与宽表上限（rem）
+    type: variable-number-slider
+    format: rem
+    default: 64
+    min: 40
+    max: 100
+    step: 2
+  - id: inkstone-comic-width
+    title: Comic pages (rem)
+    title.zh: 漫画正文宽度（rem）
+    type: variable-number-slider
+    format: rem
+    default: 52
+    min: 36
+    max: 84
+    step: 2
+  - id: inkstone-comic-shelf-width
+    title: Shelves and spreads (rem)
+    title.zh: 书架、作品详情与双页宽度（rem）
+    type: variable-number-slider
+    format: rem
+    default: 68
+    min: 48
+    max: 96
+    step: 2
+  - id: inkstone-comic-page-gap
+    title: Page gap (px)
+    title.zh: 漫画页间距（px）
+    type: variable-number-slider
+    format: px
+    default: 16
+    min: 0
+    max: 40
+    step: 2
+*/
+
+/* Let optional Style Settings overrides win regardless of stylesheet load order. */
+body:where(.theme-light) {
   --inkstone-wide-width: 64rem;
   --inkstone-comic-width: 52rem;
   --inkstone-comic-shelf-width: 68rem;
   --inkstone-comic-page-gap: 16px;
+}
+
+/* Change these values in a CSS snippet to tune the reading experience. */
+body.theme-light {
+  --inkstone-line-height: 1.75;
+  --inkstone-line-width: 40em;
   /* A small, shared scale: spacing groups content; strokes identify controls. */
   --inkstone-space-1: 4px;
   --inkstone-space-2: 8px;
