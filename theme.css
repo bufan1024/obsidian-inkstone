@@ -742,11 +742,23 @@ body.theme-light {
   letter-spacing: 0.06em;
 }
 
+.theme-light .callout[data-callout="comic-info"] {
+  container: inkstone-detail / inline-size;
+}
+
 .theme-light .callout[data-callout="comic-info"]:not(.is-collapsed) > .callout-content {
   display: grid;
-  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-  gap: var(--inkstone-space-8);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--inkstone-space-6);
   align-items: start;
+}
+
+/* Leave enough room for the synopsis after the cover and gutter. */
+@container inkstone-detail (min-width: 40rem) {
+  .theme-light .callout[data-callout="comic-info"]:not(.is-collapsed) > .callout-content {
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    gap: var(--inkstone-space-8);
+  }
 }
 
 .theme-light .callout[data-callout="comic-info"] > .callout-content > p:first-child:has(> .image-embed, > img) {
@@ -876,6 +888,14 @@ body.theme-light {
   }
 }
 
+/* At 600px the narrow pane uses 24px. Grow each margin gradually to the
+ * existing window-based allowance so widening a split cannot shrink prose. */
+@container inkstone-note (width > 600px) {
+  .theme-light :is(.markdown-preview-view, .markdown-source-view.mod-cm6) {
+    --file-margins: var(--inkstone-space-8) clamp(24px, 10cqi - 36px, min(5vw, 64px)) 64px;
+  }
+}
+
 @container inkstone-note (max-width: 600px) {
   .theme-light :is(.markdown-preview-view, .markdown-source-view.mod-cm6) {
     --file-margins: var(--inkstone-space-6) clamp(16px, 5cqi, 24px) 48px;
@@ -899,11 +919,6 @@ body.theme-light {
   .theme-light .callout[data-callout="comic-nav"]:not(.is-collapsed) {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--inkstone-space-1);
-  }
-
-  .theme-light .callout[data-callout="comic-info"]:not(.is-collapsed) > .callout-content {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--inkstone-space-6);
   }
 }
 
