@@ -29,6 +29,8 @@ THEME_FILES = (
     "preview-monochrome.png",
     "preview-workspace.png",
     "preview-sidebar.png",
+    "preview-review.png",
+    "preview-welcome.png",
     "docs/library.md",
     "docs/reading.md",
     "preview-live-preview.png",
@@ -228,6 +230,12 @@ def main() -> int:
         plugin = {
             name: read_project_file(f"annotations/{name}") for name in PLUGIN_FILES
         }
+        # Shared media live above annotations/ in the checkout. Bundle them
+        # locally so both the plugin-only ZIP and reading kit work offline.
+        media = ("assets/annotate.gif", "assets/review-export.gif", "preview-review.png")
+        plugin.update({name: theme[name] for name in media})
+        for guide in ("README.md", "README.en.md"):
+            plugin[guide] = release_markdown(plugin[guide], {"../" + name: name for name in media})
         installer = read_project_file(INSTALLER_FILE)
         theme_version = manifest_version(theme["manifest.json"], "theme")
         plugin_version = manifest_version(plugin["manifest.json"], "plugin")

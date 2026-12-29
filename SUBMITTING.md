@@ -1,54 +1,40 @@
-# Community directory submission
+# Inkstone releases and the Obsidian community directory
 
 [简体中文项目说明](README.md) · [English project guide](README.en.md)
 
-The annotation plugin and the Inkstone theme require separate community directory submissions. This document covers their repositories, releases, and submission states. A GitHub release or local test does not establish directory approval.
+The theme and plugin have separate GitHub releases and community listings. Both require Obsidian **1.10.6 or later**. Check the public listings for the version available through Obsidian and its review status.
 
-## Current status (2026-10-26)
+| Component | GitHub release | Direct runtime attachments | Community listing |
+| --- | --- | --- | --- |
+| Inkstone, light theme | [1.6.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.6.0) | `theme.css`, `manifest.json` | [Inkstone](https://community.obsidian.md/themes/inkstone) |
+| Inkstone Annotations | [1.3.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.3.0) | `main.js`, `manifest.json`, `styles.css` | [Inkstone Annotations](https://community.obsidian.md/plugins/inkstone-annotations) |
 
-Plugin **1.2.0** is published in the [standalone distribution repository](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.2.0). Theme **1.5.0** and `Inkstone-Reading-Kit-1.5.0.zip` are published in the [theme repository](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.5.0). The reading kit contains theme **1.5.0** and plugin **1.2.0**.
-
-The earlier automated review for plugin **1.1.8** completed on **2026-10-22**; that result does not establish approval of **1.2.0**. Check the directory page for the new version's synchronization and review status. At that historical check, its [public directory page](https://community.obsidian.md/plugins/inkstone-annotations) showed **Review Satisfactory** and **Health Excellent**, with **Add to Obsidian** available. Open that page → choose **Add to Obsidian** → follow the prompts in Obsidian to install and enable the plugin. GitHub Releases remain a manual installation alternative.
-
-Non-blocking plugin recommendations and CSS warnings remain; they have not all been addressed.
-
-The theme is listed with **Light only** support. Check its [public theme page](https://community.obsidian.md/themes/inkstone) for the **1.5.0** sync and review status. The earlier **1.3.7** review (commit `701b0a6`) completed on **2026-10-21**; that result does not establish approval of 1.5.0. Open the theme page → choose **Add to Obsidian** → follow the prompts in Obsidian to use or select Inkstone. GitHub installation remains an alternative.
-
-The earlier theme review included non-blocking README-language and CSS warnings.
+The [reading kit](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.6.0/Inkstone-Reading-Kit-1.6.0.zip) combines theme **1.6.0** and plugin **1.3.0** for manual or scripted installation. The theme entry uses `preview.png` and supports **Light only**. The plugin retains the ID `inkstone-annotations` and can run independently.
 
 ## Repository and release
 
-The source of truth is `annotations/` in [obsidian-inkstone](https://github.com/bufan1024/obsidian-inkstone). The directory distribution repository is [obsidian-inkstone-annotations](https://github.com/bufan1024/obsidian-inkstone-annotations). Its default branch has the plugin's own `manifest.json`, English `README.md`, Chinese `README.zh-CN.md`, MIT `LICENSE`, readable source, tests, and a self-contained build at the root.
+Maintain the theme and the plugin’s [source files](https://github.com/bufan1024/obsidian-inkstone/tree/main/annotations) in this repository. Export the plugin for [standalone distribution](https://github.com/bufan1024/obsidian-inkstone-annotations). Its root contains the plugin manifest, English `README.md`, Chinese `README.zh-CN.md`, MIT license, source, tests, and a standalone build.
 
-Export a new version from a clean, verified source checkout into a new or empty directory:
+From a clean release checkout, use Node.js 22 or later and Python 3. Choose a new or empty directory for the plugin export.
 
 ```sh
 node annotations/build.mjs
-node --test annotations/tests/*.test.cjs
+node --test annotations/tests/*.test.cjs tests/native/*.test.cjs
 python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 scripts/package.py
 python3 scripts/export_plugin.py --output-dir "/absolute/path/to/empty/plugin-export"
 ```
 
-In that exported directory, run `npm run build` and `npm test`. The generated `main.js` and `styles.css` must match the source repository byte for byte. Keep source changes in the upstream `annotations/` directory, then export a fresh candidate; do not maintain a separate implementation in the distribution repository.
+1. In the exported directory, run `npm run build` and `npm test`. Compare `main.js` and `styles.css` byte for byte with the upstream build. Make any fixes in the upstream `annotations/` directory and export again.
+2. Check each repository’s `manifest.json`. Use its version as the exact release tag, without a `v` prefix. Publish the runtime attachments in the table above as individual files. The theme release also carries separate theme and plugin archives and the combined kit.
+3. Check the published downloads against the verified files. Keep previous releases and their attachments intact.
+4. Use the existing directory entries for updates. Track the versions shown on the public pages separately from the GitHub tags. If review requires a code change, update the affected component’s version and publish a new release.
 
-Use the plugin manifest's version as the release tag: **`1.2.0`**, without a `v` prefix. Attach **`main.js`**, **`manifest.json`**, and **`styles.css`** directly to the published release. A source archive or ZIP alone does not satisfy installation requirements.
+## Review notes
 
-The plugin ID remains `inkstone-annotations`, including for existing manual installations. The directory display name is **Inkstone Annotations**; commands and controls default to Chinese, with an explicit English setting. Restart the plugin after changing language to refresh command names. Both README languages explain these labels. Annotations are stored in the note as HTML and native footnotes. The plugin has no network calls, telemetry, paid features, required accounts, or runtime Node.js/Electron dependency. Mobile apps and physical e-ink devices have not been tested.
+The plugin stores annotations as HTML and native footnotes in Markdown. Progress tracking is optional and off by default. Saved progress lives in the plugin’s `data.json`. The welcome dialog can be dismissed immediately. The support button opens the GitHub project only when clicked. Starring the project is optional.
 
-### Theme release and submission
-
-The theme uses [obsidian-inkstone](https://github.com/bufan1024/obsidian-inkstone), with `preview.png` as its submission screenshot and **Light only** as the supported color scheme. The latest published theme is **`1.5.0`**, using the bare manifest-version tag and direct **`theme.css`** and **`manifest.json`** release attachments. The same release also provides theme, plugin, and reading-kit ZIPs with a checksum file.
-
-The historical `1.3.7` release uses the same commit (`701b0a6`) and runtime files as the retained `v1.3.7` tag. Its reading kit contains theme **1.3.7** and plugin **1.1.7**. Keep those old tags and download assets unchanged; use the **1.5.0** kit for current installations.
-
-## Submit through Obsidian Community
-
-1. Open [Obsidian Community](https://community.obsidian.md), sign in with an Obsidian account, and connect the owning GitHub account. The documented connection reads public profile information to verify repository ownership.
-2. Open **Your plugins → New plugin**. Use `https://github.com/bufan1024/obsidian-inkstone-annotations` as the repository URL and select the correct owner.
-3. Read the developer policies and the maintenance commitment shown by the form. The owner must confirm that they agree and will keep the plugin working, or remove or transfer it if they stop maintaining it.
-4. Submit, inspect the automated review, and address any reported errors. For code fixes, increment the plugin version and publish a new release with the direct runtime attachments. Approval or availability is determined by the community platform, not by this repository's CI.
-
-After publication, updates use new version releases in the same distribution repository; do not create a new directory entry for every update. Keep both README languages current with the public page, verified review status, and installation instructions.
+The release previews use sample notes, this release’s components and styles, and a simulated host in isolated headless Chromium. See the [validation record](VALIDATION.md) for the scope of each check, including which tests used a native Obsidian instance.
 
 ## Official references
 
@@ -58,5 +44,4 @@ After publication, updates use new version releases in the same distribution rep
 - [Manifest reference](https://docs.obsidian.md/Reference/Manifest)
 - [Developer policies](https://docs.obsidian.md/community-directory/developer-policies)
 - [Directory FAQ and automated review](https://docs.obsidian.md/community-directory/faq)
-
-Requirements last checked against the official documentation on 2026-10-26. Theme submission has its own [official flow](https://docs.obsidian.md/themes/app-themes/submit-theme).
+- [Submit a theme](https://docs.obsidian.md/themes/app-themes/submit-theme)
