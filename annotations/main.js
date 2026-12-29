@@ -2673,13 +2673,18 @@ function sectionAt(sections, offset) {
   return low ? sections[low - 1] : null;
 }
 
-function buildExcerptLines({ sourceName, records, sourceLink, generatedAt, headings = [], linkForHeading, labelForRecord, t }) {
+function validTemplate(template) {
+  return typeof template === 'string' && ['{quote}', '{thought}', '{location}'].every(field => template.includes(field));
+}
+
+function buildExcerptLines({ template, sourceName, records, sourceLink, generatedAt, headings = [], linkForHeading, labelForRecord, t }) {
   const translate = (source, params = {}) => {
     const message = typeof t === 'function' ? t(source) : source;
     return String(message ?? source).replace(/\{(\w+)\}/g, (placeholder, key) => Object.hasOwn(params, key) ? params[key] : placeholder);
   };
   const source = translate('来源：{link}', { link: sourceLink });
   const lines = [`# ${inlineLiteral(sourceName)} · ${translate('墨读摘录')}`, '', source, translate('快照生成时间：{generatedAt}', { generatedAt }), ''];
+  const custom = validTemplate(template);
   const sections = headingSections(headings);
   const colorLabels = { yellow: '黄色', green: '绿色', blue: '蓝色', rose: '粉色' };
   for (const [index, record] of records.entries()) {
@@ -2688,13 +2693,20 @@ function buildExcerptLines({ sourceName, records, sourceLink, generatedAt, headi
     const section = sectionAt(sections, record.from);
     const headingLink = section && linkForHeading ? linkForHeading(section.heading) : '';
     const location = section ? translate('位置：{path}{link}', { path: section.path, link: headingLink ? `（${headingLink}）` : '' }) : source;
-    lines.push(`## ${index + 1}. ${inlineLiteral(label)}`, '', location, '', ...escapeLiteral(record.text).split(/\r\n|\r|\n/).map(line => `> ${line}`), '');
+    const quotes = escapeLiteral(record.text).split(/\r\n|\r|\n/).map(line => `> ${line}`);
+    if (custom) {
+      const fields = { index:index + 1, label:inlineLiteral(label), location, quote:quotes.join('\n'), thought:record.note || '' };
+      const block = template.replace(/\{(index|label|location|quote|thought)\}/g, (_, key) => fields[key]);
+      lines.push(...block.trim().split(/\r\n|\r|\n/), '');
+      continue;
+    }
+    lines.push(`## ${index + 1}. ${inlineLiteral(label)}`, '', location, '', ...quotes, '');
     if (record.note) lines.push(translate('备注：'), '', record.note, '');
   }
   return lines;
 }
 
-module.exports = { buildExcerptLines };
+module.exports = { buildExcerptLines, validTemplate };
 
 return module.exports; })();
 const annotationI18n = (() => { const module = { exports: {} };
@@ -2714,6 +2726,9 @@ const ENGLISH = Object.freeze({
   '显示原生高亮': 'Show native highlights',
   '原生高亮为只读，请在源码中修改。': 'Native highlights are read-only. Edit them in source mode.',
   '在侧栏和摘录中只读显示单行 ==高亮==。': 'Include single-line ==highlights== in the sidebar and exports as read-only entries.',
+  '摘录模板': 'Excerpt template',
+  '每条使用 {location}、{quote}、{thought}，可加 {index} 和 {label}。留空恢复默认。': 'Include {location}, {quote} and {thought}. Optional fields are {index} and {label}. Clear to reset.',
+  '缺少 {location}、{quote} 或 {thought}。补齐前按默认格式导出。': 'Missing {location}, {quote} or {thought}. Default formatting will be used until the template is complete.',
   '记住阅读进度': 'Remember reading progress',
   '在插件设置中保存最近 60 篇的路径与阅读位置。关闭后暂停记录。': 'Keep the last 60 paths and positions in plugin settings. Turn off to pause.',
   '清空阅读进度': 'Clear reading history',
@@ -3067,6 +3082,20 @@ class AnnotationSettings extends PluginSettingTab {
       }));
     new Setting(this.containerEl).setName(t('阅读排版')).setHeading();
     this.containerEl.createEl('p', { cls: 'inkstone-dialog-description', text: t('字号与字体使用「设置 → 外观」中的原生控制。下列预设用于 Inkstone 主题。') });
+    const hint = t('每条使用 {location}、{quote}、{thought}，可加 {index} 和 {label}。留空恢复默认。');
+    const template = new Setting(this.containerEl).setName(t('摘录模板')).setDesc(hint);
+    template.addTextArea(input => {
+      input.setValue(plugin.settings.excerptTemplate || '').setPlaceholder('## {index} · {label}\n\n{location}\n\n{quote}\n\n{thought}');
+      input.inputEl.rows = 5;
+      const describe = value => template.setDesc(!value.trim() || annotationExcerpts.validTemplate(value)
+        ? hint : t('缺少 {location}、{quote} 或 {thought}。补齐前按默认格式导出。'));
+      describe(plugin.settings.excerptTemplate || '');
+      input.onChange(async value => {
+        describe(value);
+        plugin.settings.excerptTemplate = value;
+        await plugin.saveData(plugin.settings);
+      });
+    });
     new Setting(this.containerEl).setName(t('显示原生高亮')).setDesc(t('在侧栏和摘录中只读显示单行 ==高亮==。'))
       .addToggle(toggle => toggle.setValue(plugin.settings.nativeHighlights).onChange(async value => {
         plugin.settings.nativeHighlights = value;
@@ -3104,6 +3133,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const t = (source, params) => this.t(source, params);
     const saved = await this.loadData() || {};
     this.settings = {
+      excerptTemplate: typeof saved.excerptTemplate === 'string' ? saved.excerptTemplate : '',
       nativeHighlights: saved.nativeHighlights === true,
       rememberProgress: saved.rememberProgress === true,
       readingHistory: Array.isArray(saved.readingHistory) ? saved.readingHistory : [],
@@ -3905,7 +3935,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const headings = this.headingsFor(file, snapshot);
     const targets = this.headingTargets(headings);
     const link = subpath => this.app.fileManager.generateMarkdownLink(file, path, subpath, this.t('原文'));
-    return annotationExcerpts.buildExcerptLines({ sourceName: file.basename, records, generatedAt,
+    return annotationExcerpts.buildExcerptLines({ template:this.settings.excerptTemplate, sourceName: file.basename, records, generatedAt,
       sourceLink: link(''), headings, linkForHeading: heading => link(targets.get(heading)),
       labelForRecord: record => this.annotationLabel(record), t: (source, params) => this.t(source, params) });
   }
