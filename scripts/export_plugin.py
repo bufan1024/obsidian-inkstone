@@ -121,13 +121,13 @@ def rewrite_links(text: str, exported: set[str]) -> str:
 
 def readme(data: bytes, language: str, repository: str, exported: set[str]) -> bytes:
     text = data.decode("utf-8")
-    text = text.replace("[简体中文](README.md) · English\n", "")
+    text = text.replace("English · [Simplified Chinese](README.md)\n", "")
     text = text.replace("简体中文 · [English](README.en.md)\n", "")
     # The source guides also advertise the standalone repo. Replace that one paragraph
     # with the local distribution's release and direct-download links below.
     downloads = " · ".join(f"[{name}]({repository}/releases/latest/download/{name})" for name in ("main.js", "manifest.json", "styles.css"))
     if language == "en":
-        language_bar = "[简体中文](README.zh-CN.md) · English"
+        language_bar = "English · [Simplified Chinese](README.zh-CN.md)"
         introduction = f"[Latest release]({repository}/releases/latest) · {downloads}"
         text = text.replace(f"[GitHub Releases]({UPSTREAM}/releases/latest)", f"[GitHub Releases]({repository}/releases/latest)")
         text = text.replace("When using the source repository or reading kit, run this from its root directory:", f"The optional installer belongs to the [upstream theme repository]({UPSTREAM}) or its reading kit, and is not included here. Run the following only from the upstream checkout or extracted kit:")

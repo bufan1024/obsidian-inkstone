@@ -27,10 +27,11 @@ THEME_FILES = (
     "manifest.json",
     "README.md",
     "README.en.md",
+    "README.zh-CN.md",
     "INSTALL.md",
     "LICENSE",
     "VALIDATION.md",
-    "preview.png",
+    "assets/preview.png",
     "preview-details.png",
     "preview-annotations.png",
     "preview-highlights.png",
@@ -88,12 +89,13 @@ def english_media(files: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(f"assets/en/{PurePosixPath(name).name}" for name in files if name.endswith((".png", ".gif")))
 
 
-THEME_FILES += english_media(THEME_FILES)
+# The directory cover is separate from the two full-size guide screenshots.
+THEME_FILES += ("preview.png", *english_media(THEME_FILES))
 PLUGIN_FILES += english_media(PLUGIN_FILES)
 SHARED_MEDIA += english_media(SHARED_MEDIA)
 INSTALLER_FILE = "scripts/install.py"
 SOURCE_URL = "https://github.com/bufan1024/obsidian-inkstone/blob/main/"
-AI_INSTALL_URL = SOURCE_URL + "README.md#用-codex--ai-安装"
+AI_INSTALL_URL = SOURCE_URL + "README.zh-CN.md#用-codex--ai-安装"
 RELEASE_DOC_LINKS = {
     "annotations/README.en.md": SOURCE_URL + "annotations/README.en.md",
     "SUBMITTING.md": SOURCE_URL + "SUBMITTING.md",
@@ -101,7 +103,7 @@ RELEASE_DOC_LINKS = {
     "scripts/install.py": SOURCE_URL + "scripts/install.py",
     "scripts/package.py": SOURCE_URL + "scripts/package.py",
     "tests/native/README.md": SOURCE_URL + "tests/native/README.md",
-    "README.md#用-codex--ai-安装": AI_INSTALL_URL,
+    "README.zh-CN.md#用-codex--ai-安装": AI_INSTALL_URL,
 }
 VERSION_PATTERN = re.compile(
     r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?"
@@ -191,7 +193,7 @@ python3 scripts/install.py --vault "/你的笔记库路径" --update --theme-onl
 
 内容不同的旧文件会先备份，终端会打印备份位置。插件 `data.json`、已启用插件列表和笔记正文会保留。已有用户请使用 `--update`；再次运行首次完整安装命令会重新选用 Inkstone、浅色配色和可读行宽。脚本完成后请重启 Obsidian，脚本不会自动启用插件。
 
-完整安装、备份与恢复说明见 [INSTALL.md](INSTALL.md)，Codex / AI 助手完整提示词见 [在线 README]({AI_INSTALL_URL})。主题功能与截图见 [主题说明](themes/Inkstone/README.md)，标注使用说明见 [插件说明](plugins/inkstone-annotations/README.md)。
+完整安装、备份与恢复说明见 [INSTALL.md](INSTALL.md)，Codex / AI 助手完整提示词见 [在线 README]({AI_INSTALL_URL})。主题功能与截图见 [主题说明](themes/Inkstone/README.zh-CN.md)，标注使用说明见 [插件说明](plugins/inkstone-annotations/README.md)。
 
 ## 手动安装
 
@@ -264,7 +266,7 @@ def main() -> int:
         installer = read_project_file(INSTALLER_FILE)
         theme_version = manifest_version(theme["manifest.json"], "theme")
         plugin_version = manifest_version(plugin["manifest.json"], "plugin")
-        for name in ("README.md", "README.en.md", "INSTALL.md", "VALIDATION.md"):
+        for name in ("README.md", "README.en.md", "README.zh-CN.md", "INSTALL.md", "VALIDATION.md"):
             theme[name] = release_markdown(theme[name], RELEASE_DOC_LINKS)
 
         theme_package = {f"Inkstone/{name}": data for name, data in theme.items()}
