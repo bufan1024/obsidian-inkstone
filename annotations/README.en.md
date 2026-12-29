@@ -123,6 +123,8 @@ Run **Inkstone: Collect note or folder excerpts** and pick one note or folder. Y
 
 Run **Inkstone: Review across notes**, use **⋯** in the sidebar header or select notes and folders in the file explorer and choose **Review Inkstone annotations**. You can cancel the scan. Search paths, quotations or thoughts and combine the results with style and thought filters. Inkstone keeps no persistent vault index.
 
+Each result shows its section when available. Choose **Show context** to read nearby text on the same line, then **Collapse**. The preview leaves filters and exported excerpts unchanged.
+
 In the example, a search for **桥** (bridge) with **With thoughts only** checked finds three passages in three travel journals. Choose **Go to source** or **Export collection**. The new file in the vault root includes all matches, even those beyond **Load more**.
 
 ![A search for bridges across three journals, filtered to passages with thoughts](../preview-review.png)

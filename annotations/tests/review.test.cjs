@@ -29,7 +29,7 @@ class Element {
   setAttribute(name, value) { this.attr[name] = value; }
   focus() {}
   remove() { this.parent.children = this.parent.children.filter(c=>c !== this); }
-  empty() { this.children = []; }
+  empty() { this.children = []; this.textContent = ''; }
   addEventListener(event, callback) { this.events[event] = callback; }
   findAll(tag) { return [this,...this.children.flatMap(c=>c.findAll(tag))].filter(c=>c.tag === tag); }
   button(label) { return this.findAll('button').find(child=>child.textContent === label); }
@@ -50,7 +50,7 @@ function setup() {
   }
   const module = {exports:{}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/review.cjs'),'utf8'), {
-    module, annotationLinked, annotationViews, setTimeout,
+    module, annotationLinked, annotationViews, annotationCore:core, setTimeout,
     require:() => ({Modal, Notice:class {constructor(message){notices.push(message);}}}),
   });
   const workspace = {
@@ -69,6 +69,7 @@ function setup() {
     t:(source,params) => source.replace(/\{(\w+)\}/g,(_,key)=>params[key]),
     selectedMarkdownFiles: selected => [...new Set(selected.flatMap(item=>item.children||[item]))],
     recordsFor: snapshot=>core.parseAnnotations(snapshot),
+    headingsFor:()=>[],
     annotationLabel:record=>record.color || record.kind,
     uniqueExcerptPath: base=>base+'-2.md',
     excerptLines:(file,snapshot,destination,time,records)=>[file.path,...records.flatMap(r=>[r.text,r.note])],
@@ -166,4 +167,51 @@ test('locating a review result prefers the live editor over a stale preview of t
   await f.ui.button('定位原文').events.click();
   assert.equal(workspace.activeLeaf,editor);
   assert.equal(f.reveals.length,1);
+});
+
+test('review expands the exact passage in place and keeps context out of search and export', async () => {
+  const f = setup();
+  const mark = f.notes.get(f.a).split('\n')[0];
+  f.notes.set(f.a, '# 上卷\n## 小结\n第一处甲。\n\n另一段。过了**桥**，'+mark+'还在。下一句。\n\n[^inkstone-1]: 记得复习');
+  f.plugin.headingsFor = () => ['上卷','小结'].map((heading,i)=>({heading, level:i+1, position:{start:{offset:i*5}}}));
+  f.plugin.reviewAnnotations([f.a,f.b]);
+  await f.modal.ready;
+  const search = f.ui.findAll('input')[0];
+  search.value = '复习';
+  search.events.input();
+  const item = f.ui.findAll('article')[0];
+  assert.match(item.findAll('span')[0].textContent, /上卷 › 小结/);
+  item.parent.scrollTop = 100;
+  const toggle = item.button('看上下文');
+  await toggle.events.click();
+  assert.equal(toggle.attr['aria-expanded'], 'true');
+  const quote = item.findAll('blockquote')[0];
+  assert.deepEqual(quote.children.map(el=>el.textContent), ['过了桥，','甲','还在。']);
+  assert.equal(item.parent.scrollTop,100);
+  assert.equal(search.value,'复习');
+  await item.button('收起').events.click();
+  assert.equal(toggle.attr['aria-expanded'], 'false');
+  assert.equal(quote.textContent, '甲');
+  await toggle.events.click();
+  await f.ui.button('导出专题（1）').events.click();
+  assert.equal(f.created[0].body, '阅读/A.md\n甲\n记得复习');
+});
+
+test('context limits long lines, strips nearby mark syntax and refuses stale notes', async () => {
+  const f = setup();
+  f.notes.set(f.b, '甲'.repeat(5000)+'==乙==和'+f.notes.get(f.b)+'。\n\n下一段');
+  f.plugin.recordsFor = snapshot=>core.parseAnnotations(snapshot, {native:true});
+  f.plugin.reviewAnnotations([f.b]);
+  await f.modal.ready;
+  const item = f.ui.findAll('article')[0];
+  await item.button('看上下文').events.click();
+  const [before, focus, after] = item.findAll('blockquote')[0].children;
+  assert.match(before.textContent,/^…甲{1,100}$/);
+  assert.equal(focus.textContent,'乙');
+  assert.equal(after.textContent,'和乙。');
+  await item.button('收起').events.click();
+  f.notes.set(f.b,'原文有改动');
+  await item.button('看上下文').events.click();
+  assert.deepEqual(f.notices,['来源笔记已变化，请重新回顾。']);
+  assert.equal(item.button('看上下文').attr['aria-expanded'],'false');
 });
