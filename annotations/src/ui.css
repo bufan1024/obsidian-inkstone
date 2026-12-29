@@ -155,7 +155,16 @@
 .inkstone-selection-toolbar .inkstone-toolbar-style { min-width: 0; gap: 4px; padding-inline: 4px; border: 1px solid transparent; }
 .inkstone-selection-toolbar .inkstone-toolbar-style[aria-pressed="true"] { border-color: var(--text-normal); }
 /* Color belongs to an inner swatch, beyond Obsidian's native button background. */
-.inkstone-selection-toolbar .inkstone-toolbar-dot { display: inline-block; width: 18px; height: 18px; flex: 0 0 18px; border: 1px solid rgb(0 0 0 / 20%); border-radius: 50%; }
+.inkstone-selection-toolbar .inkstone-toolbar-dot { display: inline-block; width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; }
+body:not(.inkstone-annotations-monochrome) .inkstone-selection-toolbar .inkstone-toolbar-dot {
+  border: 1px solid rgb(0 0 0 / 20%);
+}
+body.inkstone-annotations-monochrome .inkstone-selection-toolbar .inkstone-toolbar-dot {
+  width: 18px;
+  height: 12px;
+  flex-basis: 18px;
+  border-radius: 0;
+}
 .inkstone-toolbar-underline { text-decoration: underline; text-underline-offset: 3px; }
 @media (pointer: coarse) {
   .inkstone-selection-toolbar .inkstone-toolbar-action { height: 44px; min-height: 44px; min-width: 44px; }
