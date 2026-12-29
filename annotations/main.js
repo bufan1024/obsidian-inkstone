@@ -3410,15 +3410,20 @@ module.exports = class InkstoneAnnotations extends Plugin {
     this.hideToolbars();
   }
   positionToolbar(toolbar, capture, rect) {
-    const viewport = toolbar.ownerDocument.defaultView;
+    const win = toolbar.ownerDocument.defaultView;
+    const viewport = win.visualViewport;
+    const x = viewport?.offsetLeft || 0, y = viewport?.offsetTop || 0;
+    const width = viewport?.width || win.innerWidth, height = viewport?.height || win.innerHeight;
+    toolbar.style.maxHeight = Math.max(0, height - 16) + 'px';
+    toolbar.style.maxWidth = Math.max(0, width - 16) + 'px';
     const viewRect = capture.view.contentEl.getBoundingClientRect();
     const bounds = toolbar.getBoundingClientRect();
     const center = rect?.width ? rect.left + rect.width / 2 : viewRect.left + viewRect.width / 2;
     const above = rect?.height ? rect.top - bounds.height - 10 : viewRect.top + 8;
     const below = rect?.height ? rect.bottom + 10 : above;
-    const y = above >= 8 ? above : below;
-    toolbar.style.left = `${Math.max(8, Math.min(center - bounds.width / 2, viewport.innerWidth - bounds.width - 8))}px`;
-    toolbar.style.top = `${Math.max(8, Math.min(y, viewport.innerHeight - bounds.height - 8))}px`;
+    const top = above >= y + 8 ? above : below;
+    toolbar.style.left = Math.max(x + 8, Math.min(center - bounds.width / 2, x + width - bounds.width - 8)) + 'px';
+    toolbar.style.top = Math.max(y + 8, Math.min(top, y + height - bounds.height - 8)) + 'px';
   }
   async copySelection(capture, text, doc) {
     this.assertCurrent(capture);
@@ -3680,6 +3685,20 @@ module.exports = class InkstoneAnnotations extends Plugin {
     });
     doc.body.appendChild(menu); this.toolbars.set(doc, menu);
     this.positionToolbar(menu, capture, rect);
+    const viewport = doc.defaultView?.visualViewport;
+    if (viewport) {
+      const reposition = () => {
+        if (menu.isConnected) this.positionToolbar(menu, capture, anchor?.isConnected ? anchor.getBoundingClientRect() : rect);
+      };
+      viewport.addEventListener('resize', reposition);
+      viewport.addEventListener('scroll', reposition);
+      const dispose = menu.inkstoneDispose;
+      menu.inkstoneDispose = () => {
+        viewport.removeEventListener('resize', reposition);
+        viewport.removeEventListener('scroll', reposition);
+        dispose?.();
+      };
+    }
     if (focusFirst) menu.querySelector('button')?.focus();
   }
   editAnnotation(from, context = this.getAnnotationContext()) {

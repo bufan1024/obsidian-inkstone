@@ -761,3 +761,17 @@ test('explicit unsupported selection actions cannot switch a different note into
   await controls[2]();
   assert.deepEqual(states.map(s=>s.mode),['source']);
 });
+
+test('the thought popover stays within a keyboard-reduced, translated viewport', () => {
+  const {plugin,view}=pluginFixture();
+  view.contentEl.getBoundingClientRect=()=>({left:0,top:0,width:360});
+  const style={};
+  const visualViewport={offsetLeft:20,offsetTop:110,width:300,height:210};
+  const toolbar={style,ownerDocument:{defaultView:{innerWidth:360,innerHeight:680,visualViewport}},
+    getBoundingClientRect:()=>({height:Math.min(340,parseFloat(style.maxHeight)||340),width:Math.min(300,parseFloat(style.maxWidth)||300)})};
+  plugin.positionToolbar(toolbar,{view},{top:600,bottom:630,width:40,left:264,height:30});
+  assert.equal(style.maxHeight,'194px');
+  assert.equal(style.maxWidth,'284px');
+  assert.equal(style.top,'118px');
+  assert.equal(style.left,'28px');
+});
