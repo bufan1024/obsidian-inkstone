@@ -1702,7 +1702,8 @@ function capture(plugin, view, scroller) {
 function jump(plugin, view, line, fraction, ratio) {
   const scroller = scrollerFor(view);
   if (!scroller || !scroller.clientHeight) throw new Error('暂时无法恢复位置，请在笔记加载后重试。');
-  if (line !== null && ratio !== 0 && ratio !== 1) {
+  // A note at 100% can grow new chapters. Prefer its original last page.
+  if (line !== null && ratio !== 0) {
     const block = visibleBlock(plugin, view, scroller, line);
     if (block) {
       scroller.scrollTop += block.top + block.height * fraction;
@@ -1777,17 +1778,39 @@ function registerReading(plugin) {
     return Promise.resolve().then(action).catch(error => notice(error.message || '暂时无法恢复位置，请在笔记加载后重试。'));
   }
 
+  function matchesSection(file, mark, sections) {
+    if (!sections.length) return true;
+    if (sections.some(part => !part) || mark.chapter !== hint(sections.at(-1))) return false;
+    if (sections.length === 1) return true;
+    // Only match a nested link if its unique heading trail still ends at the
+    // recorded heading. No extra heading text is stored in reading history.
+    const line = mark.line - mark.within;
+    if (!Number.isInteger(line)) return false;
+    const trail = [];
+    let found;
+    for (const heading of metadataCache.getFileCache(file)?.headings || []) {
+      if (!Number.isInteger(heading.level)) return false;
+      while (trail.length && trail.at(-1).level >= heading.level) trail.pop();
+      trail.push(heading);
+      if (!sections.every((part, i) => trail[trail.length - sections.length + i]?.heading === part)) continue;
+      if (found !== undefined) return false;
+      found = heading.position.start.line;
+    }
+    return found === line;
+  }
+
   function drawLinks(element, sourcePath) {
     if (!settings.rememberProgress || !settings.readingHistory.length) return;
     const classes = metadataCache.getCache?.(sourcePath)?.frontmatter?.cssclasses;
     const index = Array.isArray(classes) ? classes.includes('inkstone-book-index') : classes === 'inkstone-book-index';
     const selector = '.callout[data-callout="comic"] a.internal-link, .callout[data-callout="comic-chapters"] a.internal-link';
     for (const link of element.querySelectorAll(selector + (index ? ', li a.internal-link' : ''))) {
-      const [target, section] = (link.getAttribute('data-href') || '').split('#');
+      const [target, ...sections] = (link.getAttribute('data-href') || '').split('#');
       if (!target || link.closest('.markdown-embed') || link.nextElementSibling?.classList.contains('inkstone-reading-resume')) continue;
-      const path = metadataCache.getFirstLinkpathDest(target, sourcePath)?.path;
+      const file = metadataCache.getFirstLinkpathDest(target, sourcePath);
+      const path = file?.path;
       const entry = find(path);
-      if (!entry || (section && entry.chapter !== hint(section))) continue;
+      if (!entry || !matchesSection(file, entry, sections)) continue;
       const button = link.ownerDocument.createElement('button');
       button.type = 'button';
       button.className = 'inkstone-reading-resume';

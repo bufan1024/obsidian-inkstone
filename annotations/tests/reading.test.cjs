@@ -229,3 +229,44 @@ test('leaving an in-flight resume never scrolls the newly selected note', async 
   assert.equal(scroller.scrollTop, 200);
   assert.equal(view.lastMove, undefined);
 });
+
+test('a finished comic resumes at its original page after more chapters are appended', async () => {
+  const { text, scroller, scroll, tick, settings, commands, view, metadataCache } = fixture({ rememberProgress: true });
+  text.source = '# 第一话\n\n![[page1.jpg]]';
+  metadataCache.getFileCache = () => ({ headings: [heading('第一话', 0)] });
+  scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
+  scroll();
+  tick();
+  assert.equal(settings.readingHistory[0].ratio, 1);
+  text.source += '\n\n# 第二话\n\n![[page2.jpg]]\n\n![[page3.jpg]]';
+  metadataCache.getFileCache = () => ({ headings: [heading('第一话', 0), heading('第二话', 4)] });
+  scroller.querySelectorAll = () => [];
+  scroller.scrollTop = 0;
+  scroller.scrollHeight = 4000;
+  await commands['resume-reading']();
+  assert.equal(view.lastMove.scroll, 2.125);
+  assert.notEqual(scroller.scrollTop, 3700);
+});
+
+test('nested shelf links require the unique saved chapter path and a current heading cache', () => {
+  const { metadataCache, render, doc, text, scroll, tick } = fixture({ rememberProgress: true });
+  const h = (name, line, level) => ({ ...heading(name, line), level });
+  const headings = [h('A', 0, 1), h('B', 1, 2), h('C', 3, 1), h('B', 4, 2)];
+  metadataCache.getFileCache = () => ({ headings });
+  text.source = '# A\n## B\n![[p.jpg]]\n# C\n## B\n![[q.jpg]]';
+  scroll();
+  tick();
+  function shown() {
+    const result = [];
+    const links = ['book#A#B', 'book#C#B', 'book#B#other', 'book#A#C'].map(target => ({
+      getAttribute: () => target, ownerDocument: doc, closest: () => null, after() { result.push(target); },
+    }));
+    render({ querySelectorAll: () => links }, { sourcePath: 'index.md' });
+    return result;
+  }
+  assert.deepEqual(shown(), ['book#A#B']);
+  headings.push(h('A', 6, 1), h('B', 7, 2));
+  assert.deepEqual(shown(), []);
+  metadataCache.getFileCache = () => null;
+  assert.deepEqual(shown(), []);
+});
