@@ -175,6 +175,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     this.readingTargets = new WeakMap(); this.readingRefreshes = new WeakMap(); this.recordCache = new Map();
     this.toolbars = new Map(); this.toolbarStates = new WeakMap(); this.toolbarTimers = new Map(); this.readingOriginals = new Map();
     this.lastAction = null; this.lastMarkdownView = null; this.sessionDrafts = new Map();
+    annotationFocus.registerFocus(this);
     this.registerView(annotationViews.VIEW_TYPE, leaf => new (annotationViews.createSidebarClass(this))(leaf));
     this.registerEditorExtension(annotationEditor.createEditorExtension(this));
     this.registerMarkdownPostProcessor((element, context) => this.processReadingSection(element, context));

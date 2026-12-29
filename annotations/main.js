@@ -1315,10 +1315,136 @@ function createAnnotationMenu({ doc, record, onStyle, onSaveNote, onDelete, onCl
 module.exports = { createAnnotationMenu };
 
 return module.exports; })();
+const annotationFocus = (() => { const module = { exports: {} };
+'use strict';
+
+const { Notice } = require('obsidian');
+
+const messages = {
+  '墨读：切换专注阅读': 'Inkstone: Toggle focused reading',
+  '退出专注': 'Exit focus',
+};
+
+function registerFocus(plugin) {
+  const { workspace } = plugin.app;
+  const t = key => plugin.t(key);
+  let focus = null;
+  const single = root => [...root.querySelectorAll('.mod-root .workspace-leaf')].filter(el => el.clientHeight).length === 1;
+
+  function exitFocus() {
+    if (!focus) return;
+    focus.view.containerEl.classList.remove('inkstone-reading-focus');
+    focus.workspace?.classList.remove('inkstone-reading-workspace');
+    focus.button.ownerDocument.removeEventListener('keydown', onKey);
+    focus.button.remove();
+    focus = null;
+  }
+
+  function toggleFocus() {
+    if (focus) return exitFocus();
+    const view = plugin.currentView();
+    if (workspace.activeLeaf !== view.leaf) workspace.setActiveLeaf(view.leaf, { focus: true });
+    const pane = view.containerEl;
+    const root = pane.closest('.workspace');
+    pane.classList.add('inkstone-reading-focus');
+    // Split panes retain their own layout and sidebars.
+    const singlePane = root && single(root);
+    if (singlePane) root.classList.add('inkstone-reading-workspace');
+    const button = pane.createEl('button', { cls: 'inkstone-reading-exit', text: t('退出专注'), attr: { type: 'button' } });
+    button.addEventListener('click', exitFocus);
+    pane.ownerDocument.addEventListener('keydown', onKey);
+    focus = { view, file: view.file, button, workspace: singlePane ? root : null };
+  }
+
+  function onKey(event) {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    const doc = focus?.button.ownerDocument;
+    if (!doc || doc.querySelector('.modal-container, .menu, .inkstone-selection-toolbar')) return;
+    exitFocus();
+  }
+
+  plugin.addCommand({
+    id: 'toggle-reading-focus', name: t('墨读：切换专注阅读'),
+    callback() {
+      try { toggleFocus(); }
+      catch (error) { new Notice(t(error.message)); }
+    },
+  });
+  for (const name of ['active-leaf-change', 'file-open', 'layout-change']) {
+    plugin.registerEvent(workspace.on(name, () => {
+      if (focus && (workspace.activeLeaf !== focus.view.leaf || focus.view.file !== focus.file ||
+          !focus.view.containerEl.isConnected || (focus.workspace && !single(focus.workspace)))) exitFocus();
+    }));
+  }
+  plugin.registerEvent(workspace.on('window-close', (_window, win) => {
+    if (focus?.button.ownerDocument === win.document) exitFocus();
+  }));
+  plugin.register(exitFocus);
+}
+
+module.exports = { registerFocus, messages };
+
+return module.exports; })();
+const annotationExcerpts = (() => { const module = { exports: {} };
+'use strict';
+
+function escapeLiteral(value) {
+  return String(value).replace(/[\\`*_{}\[\]()#+.!<>|~=$&-]/g, character => '\\' + character);
+}
+
+function inlineLiteral(value) {
+  return escapeLiteral(value).replace(/\r\n|\r|\n/g, ' ');
+}
+
+function headingSections(headings) {
+  const stack = [];
+  return [...headings].sort((left, right) => left.position.start.offset - right.position.start.offset).map(heading => {
+    while (stack.length && stack[stack.length - 1].level >= heading.level) stack.pop();
+    stack.push(heading);
+    return { heading, from: heading.position.start.offset, path: stack.map(item => inlineLiteral(item.heading)).join(' › ') };
+  });
+}
+
+function sectionAt(sections, offset) {
+  let low = 0;
+  let high = sections.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (sections[middle].from <= offset) low = middle + 1;
+    else high = middle;
+  }
+  return low ? sections[low - 1] : null;
+}
+
+function buildExcerptLines({ sourceName, records, sourceLink, generatedAt, headings = [], linkForHeading, labelForRecord, t }) {
+  const translate = (source, params = {}) => {
+    const message = typeof t === 'function' ? t(source) : source;
+    return String(message ?? source).replace(/\{(\w+)\}/g, (placeholder, key) => Object.hasOwn(params, key) ? params[key] : placeholder);
+  };
+  const source = translate('来源：{link}', { link: sourceLink });
+  const lines = [`# ${inlineLiteral(sourceName)} · ${translate('墨读摘录')}`, '', source, translate('快照生成时间：{generatedAt}', { generatedAt }), ''];
+  const sections = headingSections(headings);
+  const colorLabels = { yellow: '黄色', green: '绿色', blue: '蓝色', rose: '粉色' };
+  for (const [index, record] of records.entries()) {
+    const defaultLabel = record.kind === 'underline' ? '下划线' : colorLabels[record.color] || '高亮';
+    const label = labelForRecord ? labelForRecord(record) : translate(defaultLabel);
+    const section = sectionAt(sections, record.from);
+    const headingLink = section && linkForHeading ? linkForHeading(section.heading) : '';
+    const location = section ? translate('位置：{path}{link}', { path: section.path, link: headingLink ? `（${headingLink}）` : '' }) : source;
+    lines.push(`## ${index + 1}. ${inlineLiteral(label)}`, '', location, '', ...escapeLiteral(record.text).split(/\r\n|\r|\n/).map(line => `> ${line}`), '');
+    if (record.note) lines.push(translate('备注：'), '', record.note, '');
+  }
+  return lines;
+}
+
+module.exports = { buildExcerptLines };
+
+return module.exports; })();
 const annotationI18n = (() => { const module = { exports: {} };
 'use strict';
 
 const ENGLISH = Object.freeze({
+  ...(typeof annotationFocus === 'undefined' ? {} : annotationFocus.messages),
   '请先闭合笔记末尾的代码块或公式块，再保存想法。': 'Close the code or math block at the end of the note before saving a thought.',
   '黄色': 'Yellow',
   '绿色': 'Green',
@@ -1521,61 +1647,6 @@ function translate(language = 'zh', source = '', params = {}) {
 module.exports = { translate };
 
 return module.exports; })();
-const annotationExcerpts = (() => { const module = { exports: {} };
-'use strict';
-
-function escapeLiteral(value) {
-  return String(value).replace(/[\\`*_{}\[\]()#+.!<>|~=$&-]/g, character => '\\' + character);
-}
-
-function inlineLiteral(value) {
-  return escapeLiteral(value).replace(/\r\n|\r|\n/g, ' ');
-}
-
-function headingSections(headings) {
-  const stack = [];
-  return [...headings].sort((left, right) => left.position.start.offset - right.position.start.offset).map(heading => {
-    while (stack.length && stack[stack.length - 1].level >= heading.level) stack.pop();
-    stack.push(heading);
-    return { heading, from: heading.position.start.offset, path: stack.map(item => inlineLiteral(item.heading)).join(' › ') };
-  });
-}
-
-function sectionAt(sections, offset) {
-  let low = 0;
-  let high = sections.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (sections[middle].from <= offset) low = middle + 1;
-    else high = middle;
-  }
-  return low ? sections[low - 1] : null;
-}
-
-function buildExcerptLines({ sourceName, records, sourceLink, generatedAt, headings = [], linkForHeading, labelForRecord, t }) {
-  const translate = (source, params = {}) => {
-    const message = typeof t === 'function' ? t(source) : source;
-    return String(message ?? source).replace(/\{(\w+)\}/g, (placeholder, key) => Object.hasOwn(params, key) ? params[key] : placeholder);
-  };
-  const source = translate('来源：{link}', { link: sourceLink });
-  const lines = [`# ${inlineLiteral(sourceName)} · ${translate('墨读摘录')}`, '', source, translate('快照生成时间：{generatedAt}', { generatedAt }), ''];
-  const sections = headingSections(headings);
-  const colorLabels = { yellow: '黄色', green: '绿色', blue: '蓝色', rose: '粉色' };
-  for (const [index, record] of records.entries()) {
-    const defaultLabel = record.kind === 'underline' ? '下划线' : colorLabels[record.color] || '高亮';
-    const label = labelForRecord ? labelForRecord(record) : translate(defaultLabel);
-    const section = sectionAt(sections, record.from);
-    const headingLink = section && linkForHeading ? linkForHeading(section.heading) : '';
-    const location = section ? translate('位置：{path}{link}', { path: section.path, link: headingLink ? `（${headingLink}）` : '' }) : source;
-    lines.push(`## ${index + 1}. ${inlineLiteral(label)}`, '', location, '', ...escapeLiteral(record.text).split(/\r\n|\r|\n/).map(line => `> ${line}`), '');
-    if (record.note) lines.push(translate('备注：'), '', record.note, '');
-  }
-  return lines;
-}
-
-module.exports = { buildExcerptLines };
-
-return module.exports; })();
 'use strict';
 
 const { Plugin, Modal, Setting, Notice, Menu, MarkdownView, PluginSettingTab, FuzzySuggestModal, Scope, setIcon } = require('obsidian');
@@ -1753,6 +1824,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     this.readingTargets = new WeakMap(); this.readingRefreshes = new WeakMap(); this.recordCache = new Map();
     this.toolbars = new Map(); this.toolbarStates = new WeakMap(); this.toolbarTimers = new Map(); this.readingOriginals = new Map();
     this.lastAction = null; this.lastMarkdownView = null; this.sessionDrafts = new Map();
+    annotationFocus.registerFocus(this);
     this.registerView(annotationViews.VIEW_TYPE, leaf => new (annotationViews.createSidebarClass(this))(leaf));
     this.registerEditorExtension(annotationEditor.createEditorExtension(this));
     this.registerMarkdownPostProcessor((element, context) => this.processReadingSection(element, context));

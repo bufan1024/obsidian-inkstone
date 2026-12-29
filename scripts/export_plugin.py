@@ -19,6 +19,7 @@ REPOSITORY_URL = "https://github.com/bufan1024/obsidian-inkstone-annotations"
 COPY_FILES = {
     "build.mjs": "annotations/bundle.mjs",
     **{name: f"annotations/{name}" for name in (
+        "src/focus.cjs", "tests/focus.test.cjs", "src/focus.css",
         "main.js", "styles.css", "manifest.json", "LICENSE",
         "src/core.cjs", "src/editor.cjs", "src/views.cjs", "src/annotation-menu.cjs",
         "src/i18n.cjs", "src/excerpts.cjs", "src/plugin.cjs", "src/markings.css", "src/ui.css",
