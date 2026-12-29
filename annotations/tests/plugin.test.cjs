@@ -755,13 +755,26 @@ test('explicit unsupported selection actions cannot switch a different note into
   f.view.leaf.getViewState=()=>({state:{mode:'preview',file:'host.md'}});
   f.view.leaf.setViewState=async value=>states.push(value.state);
   f.plugin.selectionError(new Error('此选区含有复杂格式，请切换到编辑视图标注。'));
-  assert.equal(controls.length,2);
+  assert.equal(controls.length,3);
   f.setText('已切换');
   await controls[0]();
   assert.deepEqual(states,[]);
   f.plugin.selectionError(new Error('此段含有复杂格式，请切换到编辑视图标注。'));
-  await controls[2]();
+  await controls[3]();
   assert.deepEqual(states.map(s=>s.mode),['source']);
+});
+
+test('copying a complex selection as a quote escapes each line and checks the source before copying', async () => {
+  const { plugin, view, setText } = pluginFixture('示例');
+  const copies = [];
+  const doc = { defaultView: {navigator: {clipboard: {writeText: value => copies.push(value)}}} };
+  plugin.app.fileManager = {generateMarkdownLink: file => `[[${file.path}]]`};
+  const capture = {view, filePath: 'host.md', snapshot: '示例'};
+  await plugin.copySelection(capture, '甲 *乙*\n\n丙', doc, true);
+  assert.deepEqual(copies, ['> 甲 \\*乙\\*\n> \n> 丙\n\n来源：[[host.md]]']);
+  setText('已更新');
+  await assert.rejects(plugin.copySelection(capture, '甲', doc, true), /已发生变化/);
+  assert.equal(copies.length, 1);
 });
 
 test('the thought popover stays within a keyboard-reduced, translated viewport', () => {

@@ -1,6 +1,6 @@
 'use strict';
 
-const { Plugin, Modal, Setting, Notice, Menu, MarkdownView, PluginSettingTab, FuzzySuggestModal, Scope, setIcon } = require('obsidian');
+const { Plugin, Modal, Setting, Notice, Menu, MarkdownView, PluginSettingTab, FuzzySuggestModal, Scope, setIcon, Platform } = require('obsidian');
 const { buildAnnotationPlan, buildEditAnnotationPlan, buildRemoveAnnotationPlan, parseAnnotations, projectReadingParagraph, validateSelection, applyChanges } = annotationCore;
 const PALETTE = [['yellow', '黄色'], ['green', '绿色'], ['blue', '蓝色'], ['rose', '粉色']];
 const PRESETS = {
@@ -596,12 +596,17 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const center = rect?.width ? rect.left + rect.width / 2 : viewRect.left + viewRect.width / 2;
     const above = rect?.height ? rect.top - bounds.height - 10 : viewRect.top + 8;
     const below = rect?.height ? rect.bottom + 10 : above;
-    const top = above >= y + 8 ? above : below;
+    const belowFits = below + bounds.height <= y + height - 8;
+    const top = Platform?.isAndroidApp && belowFits ? below : above >= y + 8 ? above : below;
     toolbar.style.left = Math.max(x + 8, Math.min(center - bounds.width / 2, x + width - bounds.width - 8)) + 'px';
     toolbar.style.top = Math.max(y + 8, Math.min(top, y + height - bounds.height - 8)) + 'px';
   }
-  async copySelection(capture, text, doc) {
+  async copySelection(capture, text, doc, asQuote = false) {
     this.assertCurrent(capture);
+    if (asQuote) {
+      const link = this.app.fileManager.generateMarkdownLink(capture.view.file, '');
+      text = [...annotationExcerpts.quoteLines(text), '', this.t('来源：{link}', { link })].join('\n');
+    }
     await doc.defaultView.navigator.clipboard.writeText(text);
     new Notice(this.t('已复制选中文字。'));
   }
@@ -613,10 +618,16 @@ module.exports = class InkstoneAnnotations extends Plugin {
       const view = this.app.workspace.getActiveViewOfType(MarkdownView);
       if (!view || view.containerEl.ownerDocument !== doc) return this.hideToolbars();
       if (view.getMode() !== 'preview' && !view.editor.somethingSelected()) { this.toolbarStates.delete(doc); return this.hideToolbars(); }
-      capture = this.capture();
+      try { capture = this.capture(); }
+      catch (error) {
+        const selection = doc.getSelection();
+        if (view.getMode() !== 'preview' || !/复杂格式|同一段|同一行|原生高亮为只读|含有 Markdown/.test(error.message) ||
+            !selection?.toString().trim() || !view.contentEl.contains(selection.anchorNode) || !view.contentEl.contains(selection.focusNode)) throw error;
+        capture = { view, filePath: view.file.path, snapshot: view.getViewData(), reading: true, quoteOnly: selection.toString() };
+      }
     } catch { this.toolbarStates.delete(doc); return this.hideToolbars(); }
     const previous = this.toolbarStates.get(doc);
-    if (previous && previous.capture.view === capture.view && previous.capture.filePath === capture.filePath && previous.capture.reading === capture.reading && previous.capture.snapshot === capture.snapshot && previous.capture.from === capture.from && previous.capture.to === capture.to && (previous.dismissed || this.toolbars.get(doc)?.isConnected)) return;
+    if (previous && previous.capture.view === capture.view && previous.capture.filePath === capture.filePath && previous.capture.reading === capture.reading && previous.capture.snapshot === capture.snapshot && previous.capture.from === capture.from && previous.capture.to === capture.to && previous.capture.quoteOnly === capture.quoteOnly && (previous.dismissed || this.toolbars.get(doc)?.isConnected)) return;
     this.toolbarStates.set(doc, { capture, dismissed: false });
     this.hideToolbars();
     const selection = doc.getSelection();
@@ -650,10 +661,20 @@ module.exports = class InkstoneAnnotations extends Plugin {
       parent.appendChild(button); return button;
     };
     add(row, '复制', 'copy', '复制', () => this.copySelection(capture, copiedText, doc));
+    if (capture.quoteOnly) {
+      add(row, '复制为引用并附出处', null, '复制为引用并附出处', () => this.copySelection(capture, copiedText, doc, true));
+      doc.body.appendChild(toolbar); this.toolbars.set(doc, toolbar);
+      return this.positionToolbar(toolbar, capture, rect);
+    }
     const stroke = doc.createElement('div'); stroke.className = 'inkstone-toolbar-stroke'; row.appendChild(stroke);
     const kind = capture.annotation?.kind || this.settings.lastKind;
     const color = capture.annotation ? capture.annotation.color : this.settings.lastColor;
-    add(stroke, '划线', kind === 'underline' ? 'underline' : 'highlighter', '划线', () => this.commit(capture, { kind, color }));
+    const mark = add(stroke, '划线', kind === 'underline' ? 'underline' : 'highlighter', '划线', () => this.commit(capture, { kind, color }));
+    const label = this.annotationLabel({kind, color});
+    const colorName = kind === 'highlight' && this.t(PALETTE.find(([id]) => id === color)?.[1] || '高亮');
+    mark.title = [this.t('划线'), colorName && colorName !== label && colorName, label].filter(Boolean).join(' · ');
+    mark.setAttribute('aria-label', mark.title);
+    if (kind === 'highlight') mark.firstElementChild.createEl('span', {cls: `inkstone-toolbar-sample inkstone-swatch-${color}`});
     const toggle = add(stroke, '划线样式', 'chevron-down', '', event => {
       styles.hidden = !styles.hidden;
       toggle.setAttribute('aria-expanded', String(!styles.hidden));
@@ -671,7 +692,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     }
     const underline = add(styles, '下划线', null, '下划线', () => this.commit(capture, { kind: 'underline' }));
     underline.classList.add('inkstone-toolbar-style', 'inkstone-toolbar-underline'); underline.setAttribute('aria-pressed', String(kind === 'underline'));
-    add(row, '写想法', 'message-square', '写想法', () => this.showSelectionIdea(capture, rect, copiedText));
+    add(row, '写想法', 'message-square', this.settings.language === 'en' ? '想法' : '写想法', () => this.showSelectionIdea(capture, rect, copiedText));
     const more = add(row, '更多', 'ellipsis', '', (_event, anchor) => {
       const menu = new Menu();
       menu.addItem(item => item.setTitle(this.t('打开标注侧栏')).setIcon('list').onClick(() => this.showAnnotations()));
@@ -763,7 +784,10 @@ module.exports = class InkstoneAnnotations extends Plugin {
       const state = view.leaf.getViewState();
       return view.leaf.setViewState({...state, state:{...state.state,mode:'source'}});
     });
-    if (selection) action('复制', () => this.copySelection(capture, selection, doc));
+    if (selection) {
+      action('复制', () => this.copySelection(capture, selection, doc));
+      action('复制为引用并附出处', () => this.copySelection(capture, selection, doc, true));
+    }
     const notice = new Notice(message, 8000);
   }
   openAnnotation(capture = null, kind) {
