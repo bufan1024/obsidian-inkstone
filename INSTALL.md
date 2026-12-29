@@ -1,6 +1,6 @@
 # 安装与更新 Inkstone 墨读
 
-适用于 **Obsidian 1.10.6 或更新版本**。选择 [Inkstone 主题 1.6.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.6.0) 阅读长文、展示漫画，选择 [Inkstone Annotations 插件 1.3.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.3.0) 划线、续读、回顾或生成漫画章节。两个组件可以独立安装。
+适用于 **Obsidian 1.10.6 或更新版本**。选择 [Inkstone 主题 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) 阅读长文、展示漫画，选择 [Inkstone Annotations 插件 1.4.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) 划线、续读、回顾或生成漫画章节。两个组件可以独立安装。
 
 ## 在 Obsidian 市场安装与更新
 
@@ -24,12 +24,12 @@
 
 ### 1. 获取文件
 
-下载[已发布 Release](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.6.0) 中的主题与标注合集，文件名为 `Inkstone-Reading-Kit-1.6.0.zip`，包含主题 **1.6.0** 和插件 **1.3.0**。只更新插件也可从[独立插件 Release](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.3.0)获取三个运行文件，按下文手动更新。使用合集时，解压后进入其中含有 `scripts/` 的目录。
+下载[已发布 Release](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) 中的主题与标注合集，文件名为 `Inkstone-Reading-Kit-1.7.0.zip`，包含主题 **1.7.0** 和插件 **1.4.0**。只更新插件也可从[独立插件 Release](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0)获取三个运行文件，按下文手动更新。使用合集时，解压后进入其中含有 `scripts/` 的目录。
 
 也可以克隆源码：
 
 ```sh
-git clone --branch 1.6.0 --depth 1 https://github.com/bufan1024/obsidian-inkstone.git
+git clone --branch 1.7.0 --depth 1 https://github.com/bufan1024/obsidian-inkstone.git
 cd obsidian-inkstone
 ```
 
@@ -107,7 +107,7 @@ python3 scripts/install.py --vault "/你的笔记库路径" --update --theme-onl
 
 ## 手动安装
 
-下载并解压 [1.6.0 阅读合集](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.6.0/Inkstone-Reading-Kit-1.6.0.zip)，按下方结构将需要的运行文件复制到笔记库。
+下载并解压 [1.7.0 阅读合集](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip)，按下方结构将需要的运行文件复制到笔记库。
 
 ```text
 你的笔记库/
@@ -139,8 +139,8 @@ python3 scripts/install.py --vault "/你的笔记库路径" --update --theme-onl
 | --- | --- |
 | 长文排版 | 在「设置 → 外观」调整字号，正文应一起变化。给笔记的 `cssclasses` 添加 `inkstone-focus`，阅读视图应隐藏属性。 |
 | 标注 | 选中同一源代码行内的普通文字，点击「写想法」，输入备注并选择样式。保存后应看到标记和脚注。 |
-| 筛选与摘录 | 运行「墨读：打开标注侧栏」，勾选「仅有想法」。核对筛选条数，分别试用「导出筛选结果」和「导出全部」。新文件保留来源链接。 |
-| 专注与续读 | 在长文中运行「墨读：切换专注阅读」，按 `Esc` 恢复。若启用了「记住阅读进度」，滚动后停留片刻，再从「墨读：最近阅读」找到该文。 |
+| 筛选与摘录 | 运行「墨读：打开标注侧栏」，勾选「仅有想法」。核对筛选条数，分别试用「导出筛选结果」和顶部「⋯」里的「导出全部」。新文件保留来源链接。 |
+| 专注与续读 | 在长文中运行「墨读：切换专注阅读」，点「阅读」展开翻屏和章节控件。使用墨读主题时可以从「更多」试读排版，点「取消」还原。若启用了「记住阅读进度」，滚动后停留片刻，再从「墨读：最近阅读」找到该文。 |
 | 漫画与书目 | 在命令面板搜索「墨读：从图片文件夹生成漫画章节」或「墨读：从文件夹生成阅读目录」。可在预览中核对范围，取消时不创建笔记。 |
 
 更多操作见[插件说明](annotations/README.md)，平台与设备测试范围见[验证记录](VALIDATION.md)。
@@ -161,7 +161,7 @@ python3 scripts/install.py --vault "/你的笔记库路径" --update --theme-onl
 
 写入中途失败时，脚本会返回失败状态，列出已写入的文件，并在旧文件已完整备份时打印实际备份位置及手动恢复指引。首次安装可能没有旧文件备份，请检查列出的已写入文件，解决错误后重新运行相同命令。若提示「旧文件备份未完成」，则尚未替换任何安装文件，请解决错误后重试。该次备份可能不完整。
 
-如果想保留阅读进度和插件偏好，请在卸载前备份插件目录中的 `data.json`。卸载时，在外观中换回其他主题、在第三方插件中禁用墨读标注，再删除 `.obsidian/themes/Inkstone/` 和 `.obsidian/plugins/inkstone-annotations/`。笔记中已保存的标记、脚注和已导出的摘录都会保留。其他主题未必显示相同的颜色。
+如果想保留阅读进度、专题条件和插件偏好，请在卸载前备份插件目录中的 `data.json`。卸载时，在外观中换回其他主题、在第三方插件中禁用墨读标注，再删除 `.obsidian/themes/Inkstone/` 和 `.obsidian/plugins/inkstone-annotations/`。笔记中已保存的标记、脚注和已导出的摘录都会保留。其他主题未必显示相同的颜色。
 
 ## 常见问题
 

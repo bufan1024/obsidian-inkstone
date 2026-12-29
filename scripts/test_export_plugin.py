@@ -123,7 +123,8 @@ class PluginExportTests(unittest.TestCase):
         self.assertFalse("The plugin is not yet confirmed as listed" in english, "The exporter must not add its own English market status")
         self.assertFalse("当前尚未确认上架" in chinese, "The exporter must not add its own Chinese market status")
         for name, text in (("README.md", english), ("README.zh-CN.md", chinese)):
-            for image in ("assets/annotate.gif", "assets/review-export.gif", "preview-review.png"):
+            for image in ("assets/annotate.gif", "assets/review-export.gif", "preview-review.png",
+                          "preview-paragraphs.png", "preview-reading-focus.png", "preview-layout.png"):
                 self.assertEqual(text.count(f"]({image})"), 1, (name, image))
                 self.assertEqual((self.output / image).read_bytes(), (self.source / image).read_bytes())
             self.assertIn("node build.mjs", text)
