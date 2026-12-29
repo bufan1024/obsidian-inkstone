@@ -689,3 +689,16 @@ test('identical heading paths fall back to the note', () => {
   f.plugin.app.fileManager={generateMarkdownLink:(_file,_target,sub)=>'[[原文'+sub+']]'};
   assert.equal(f.plugin.sourceLinkFor(f.view.file,text,'export.md',f.plugin.getAnnotationContext().records[0]),'[[原文]]');
 });
+
+test('read-only highlights never take over the native editor or accept marking commands', async () => {
+  const f = pluginFixture('==原生== 与 <u class="inkstone-underline">已有</u>');
+  const { plugin } = f;
+  assert.equal(plugin.getAnnotationContext().records.length,1);
+  plugin.settings.nativeHighlights = true;
+  const context=plugin.getAnnotationContext();
+  assert.equal(context.records.length,2);
+  assert.equal(plugin.annotationLabel(context.records[0]),'原生高亮');
+  await assert.rejects(()=>plugin.commit({...context,from:2,to:4},{kind:'underline'}),/只读/);
+  plugin.settings.nativeHighlights=false;
+  assert.equal(plugin.getAnnotationContext().records.length,1);
+});

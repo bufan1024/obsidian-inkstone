@@ -143,6 +143,13 @@ class AnnotationSettings extends PluginSettingTab {
       }));
     new Setting(this.containerEl).setName(t('阅读排版')).setHeading();
     this.containerEl.createEl('p', { cls: 'inkstone-dialog-description', text: t('字号与字体使用「设置 → 外观」中的原生控制。下列预设用于 Inkstone 主题。') });
+    new Setting(this.containerEl).setName(t('显示原生高亮')).setDesc(t('在侧栏和摘录中只读显示单行 ==高亮==。'))
+      .addToggle(toggle => toggle.setValue(plugin.settings.nativeHighlights).onChange(async value => {
+        plugin.settings.nativeHighlights = value;
+        plugin.recordCache.clear();
+        plugin.app.workspace.getLeavesOfType(annotationViews.VIEW_TYPE).forEach(leaf => leaf.view.render?.());
+        await plugin.saveData(plugin.settings);
+      }));
     new Setting(this.containerEl).setName(t('记住阅读进度')).setDesc(t('在插件设置中保存最近 60 篇的路径与阅读位置。关闭后暂停记录。'))
       .addToggle(toggle => toggle.setValue(plugin.settings.rememberProgress).onChange(value => plugin.reading.setEnabled(value)));
     new Setting(this.containerEl).setName(t('清空阅读进度')).setDesc(t('仅移除历史位置。笔记和标注保持原样。'))
@@ -173,6 +180,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const t = (source, params) => this.t(source, params);
     const saved = await this.loadData() || {};
     this.settings = {
+      nativeHighlights: saved.nativeHighlights === true,
       rememberProgress: saved.rememberProgress === true,
       readingHistory: Array.isArray(saved.readingHistory) ? saved.readingHistory : [],
       monochrome: Boolean(saved.monochrome), toolbar: saved.toolbar !== false,
@@ -286,10 +294,11 @@ module.exports = class InkstoneAnnotations extends Plugin {
   currentDocument() { try { return this.currentView().containerEl.ownerDocument; } catch { return document; } }
   recordsFor(snapshot, filePath) {
     const cached = this.recordCache.get(filePath);
-    if (cached?.snapshot === snapshot) return cached.records;
-    const records = parseAnnotations(snapshot);
+    const native = Boolean(this.settings?.nativeHighlights);
+    if (cached?.snapshot === snapshot && cached.native === native) return cached.records;
+    const records = parseAnnotations(snapshot, {native});
     if (this.recordCache.size >= 8 && !this.recordCache.has(filePath)) this.recordCache.delete(this.recordCache.keys().next().value);
-    this.recordCache.set(filePath, { snapshot, records });
+    this.recordCache.set(filePath, { snapshot, records, native });
     return records;
   }
   getAnnotationContext() {
@@ -312,7 +321,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const lines = info.text.split('\n');
     const start = lines.slice(0, info.lineStart).reduce((total, line) => total + line.length + 1, 0);
     const end = lines.slice(0, info.lineEnd + 1).reduce((total, line) => total + line.length + 1, 0);
-    const records = this.recordsFor(info.text, context.sourcePath).filter(record => record.from >= start && record.to <= end);
+    const records = this.recordsFor(info.text, context.sourcePath).filter(record => !record.native && record.from >= start && record.to <= end);
     const nodes = [...element.querySelectorAll('mark.inkstone-highlight, u.inkstone-underline')];
     if (nodes.length !== records.length) return;
     nodes.forEach((node, index) => {
@@ -567,12 +576,19 @@ module.exports = class InkstoneAnnotations extends Plugin {
     doc.body.appendChild(toolbar); this.toolbars.set(doc, toolbar);
     this.positionToolbar(toolbar, capture, rect);
   }
+  assertEditableRange(snapshot, filePath, from, to) {
+    if (this.settings?.nativeHighlights && this.recordsFor(snapshot, filePath).some(record =>
+      record.native && from < record.to && to > record.from)) {
+      throw new Error('原生高亮为只读，请在源码中修改。');
+    }
+  }
   captureEditor(editor, info) {
     const view = this.currentView();
     if (view.editor !== editor || view.file.path !== info.file?.path) throw new Error('请在当前笔记中重新选择文字。');
     if (editor.listSelections().length !== 1) throw new Error('请一次只选择一段文字。');
     const snapshot = editor.getValue();
     const from = editor.posToOffset(editor.getCursor('from')), to = editor.posToOffset(editor.getCursor('to'));
+    this.assertEditableRange(snapshot, view.file.path, from, to);
     const annotation = this.recordsFor(snapshot, view.file.path).find(record => from >= record.contentFrom && to <= record.contentTo);
     if (!annotation || from !== to) validateSelection({ document: snapshot, from, to });
     return { view, editor, filePath: view.file.path, snapshot, from, to, annotation, reading: false };
@@ -610,6 +626,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     }
     if (text !== projection.text || from === null || to === null || from >= to) throw new Error('此选区含有复杂格式，请切换到编辑视图标注。');
     const sourceFrom = lineOffset + projection.starts[from], sourceTo = lineOffset + projection.ends[to - 1];
+    this.assertEditableRange(snapshot, view.file.path, sourceFrom, sourceTo);
     validateSelection({ document: snapshot, from: sourceFrom, to: sourceTo });
     const annotation = this.recordsFor(snapshot, view.file.path).find(record => sourceFrom >= record.contentFrom && sourceTo <= record.contentTo);
     return { view, editor: view.editor, filePath: view.file.path, snapshot, from: sourceFrom, to: sourceTo, annotation, reading: true };
@@ -765,6 +782,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
   }
   async commit(capture, options) {
     this.assertCurrent(capture);
+    this.assertEditableRange(capture.snapshot, capture.filePath, capture.from, capture.to);
     const plan = capture.annotation
       ? buildEditAnnotationPlan({ document: capture.snapshot, from: capture.annotation.from, ...options })
       : buildAnnotationPlan({ document: capture.snapshot, from: capture.from, to: capture.to, ...options });
@@ -817,6 +835,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
   }
   cleanColorLabel(value) { return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 40) : ''; }
   annotationLabel(record) {
+    if (record.native) return this.t('原生高亮');
     if (record.kind === 'underline') return this.t('下划线');
     return this.cleanColorLabel(this.settings.colorLabels?.[record.color]) || this.t(PALETTE.find(([color]) => color === record.color)?.[1] || '高亮');
   }

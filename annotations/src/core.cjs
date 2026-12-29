@@ -522,21 +522,35 @@ function footnoteDefinitions(document, context) {
   return definitions;
 }
 
-function parseAnnotations(document) {
-  return analyzeAnnotations(document).records;
+function parseAnnotations(document, {native = false} = {}) {
+  return analyzeAnnotations(document, native).records;
 }
 
-function analyzeAnnotations(document) {
+function analyzeAnnotations(document, native = false) {
   if (typeof document !== 'string') throw new Error('笔记内容必须是文字。');
   const records = [];
   const context = { protectedLines: buildProtectedLineIndex(document) };
   const definitions = footnoteDefinitions(document, context);
   const stack = [];
-  const token = /<(?:\/?[A-Za-z]|!|\?)/g;
+  const token = native ? /<(?:\/?[A-Za-z]|!|\?)|==/g : /<(?:\/?[A-Za-z]|!|\?)/g;
+  const highlight = /==([^=<>\r\n`]+)==(?![=])/y;
   let match;
   while ((match = token.exec(document))) {
     const from = match.index;
     if (isEscaped(document, from) || isProtectedLine(document, from, context) || insideInlineCode(document, from, from + 1, context) || inlineSyntaxProtection(document, from, from + 1, context)) continue;
+    if (match[0] === '==') {
+      if (stack.length || document[from - 1] === '=') continue;
+      highlight.lastIndex = from;
+      const pair = highlight.exec(document);
+      if (!pair || !pair[1].trim() || isEscaped(document, highlight.lastIndex - 2)) continue;
+      const to = highlight.lastIndex;
+      const content = projectText(pair[1]);
+      if (!content || inlineSyntaxProtection(document, from, to, context)) continue;
+      records.push({native:true, from, to, referenceTo:to, contentFrom:from + 2, contentTo:to - 2,
+        text:content.text, raw:pair[0], kind:'highlight', color:null, noteId:null, note:''});
+      token.lastIndex = to;
+      continue;
+    }
     const html = htmlTokenAt(document, from);
     if (!html) continue;
     token.lastIndex = html.end;

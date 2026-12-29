@@ -157,7 +157,7 @@ function createSidebarClass(plugin) {
       const labelState = JSON.stringify(labels);
       // Another Markdown pane can show identical text but needs its own action captures.
       if (this.listEl && previous?.view === context?.view && previous?.filePath === context?.filePath &&
-        previous?.snapshot === context?.snapshot && this.renderedFilter === filterState && this.renderedLabels === labelState) return;
+        previous?.snapshot === context?.snapshot && previous?.records === context?.records && this.renderedFilter === filterState && this.renderedLabels === labelState) return;
       const scrollTop = this.renderedFilePath === filePath && this.renderedFilter === filterState ? this.listEl?.scrollTop || 0 : 0;
       if (!this.listEl) this.createLayout();
       const records = context?.records || [];
@@ -236,6 +236,7 @@ function createSidebarClass(plugin) {
         }
         const actions = add(card, 'div', undefined, 'inkstone-annotation-card-actions');
         for (const [index, method] of ['revealAnnotation', 'showSidebarAnnotationMenu', 'removeAnnotation'].entries()) {
+          if (record.native && index > 0) continue;
           const action = add(actions, 'button', labels.actions[index]);
           action.setAttribute('type', 'button');
           if (method === 'removeAnnotation') action.className = 'inkstone-annotation-card-delete';
