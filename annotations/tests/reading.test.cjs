@@ -289,13 +289,14 @@ function bookLinks(f, comic = false) {
   const files = [f.file, { path: '目录/two.md', extension: 'md' }];
   f.metadataCache.getCache = () => ({ frontmatter: { cssclasses: comic ? [] : ['inkstone-book-index'] } });
   f.metadataCache.getFirstLinkpathDest = name => files[['book', 'two'].indexOf(name)];
-  const list = { before(button) { this.banner = button; }, closest: () => comic ? {} : null };
+  const list = { before(button) { this.banner = button; }, closest: selector => comic && selector.includes('comic-chapters') ? {} : null };
   const links = ['book', 'two'].map((target, i) => ({
     ownerDocument: f.doc, textContent: ['上卷', '下卷'][i], target,
     getAttribute() { return this.target; },
     closest: selector => selector === 'ol' ? list : null,
     after(button) { this.inline = button; },
   }));
+  list.children = links.map(link => ({ querySelectorAll: () => [link] }));
   return { list, links, files, render: () => f.render({ querySelectorAll: () => links }, { sourcePath: 'index.md' }) };
 }
 
@@ -318,4 +319,85 @@ test('book and comic lists offer one latest chapter shortcut, preserving the ind
     paused.render();
     assert.equal(paused.list.banner, undefined);
   }
+});
+
+function chapterFixture(comic = false) {
+  const f = fixture();
+  const { list, links, files } = bookLinks(f, comic);
+  const index = { path: 'index.md', stat: { mtime: 1 } };
+  const opened = [];
+  f.plugin.app.vault.getAbstractFileByPath = path => [index, ...files].find(file => file.path === path);
+  f.view.contentEl.contains = link => links.includes(link);
+  f.workspace.openLinkText = async (target, source) => {
+    opened.push([target, source]);
+    f.view.file = f.metadataCache.getFirstLinkpathDest(target.split('#')[0]);
+    f.events['file-open']();
+  };
+  f.view.leaf.openFile = async file => { f.view.file = file; f.events['file-open'](); };
+  function follow(link, event = {}) {
+    f.view.file = index;
+    f.listeners.click({ target: { closest: () => link }, button: 0, ...event });
+    f.view.file = f.metadataCache.getFirstLinkpathDest(link.target.split('#')[0]);
+    f.events['file-open']();
+  }
+  function menu() {
+    const options = {};
+    f.controller.addChapterLinks({ addItem: build => build({
+      setTitle(label) { this.label = label; return this; },
+      onClick(fn) { options[this.label] = fn; },
+    }) }, f.view);
+    return options;
+  }
+  return { ...f, index, links, files, list, menu, follow, opened };
+}
+
+test('chapter navigation follows the clicked list order and heading links without enabling history', async () => {
+  for (const comic of [false, true]) {
+    const f = chapterFixture(comic);
+    f.list.children.reverse();
+    f.links[0].target = 'book#B';
+    f.follow(f.links[1]);
+    assert.deepEqual(Object.keys(f.menu()), ['返回目录', '下一章 · 上卷']);
+    await f.menu()['下一章 · 上卷']();
+    assert.deepEqual(f.opened, [['book#B', 'index.md']]);
+    assert.deepEqual(Object.keys(f.menu()), ['上一章 · 下卷', '返回目录']);
+    await f.menu()['上一章 · 下卷']();
+    await f.menu()['返回目录']();
+    assert.equal(f.view.file, f.index);
+    assert.deepEqual(f.menu(), {});
+    assert.deepEqual(f.saves, []);
+  }
+});
+
+test('modified clicks, ambiguous entries, changed indexes and unrelated leaves cannot navigate', async () => {
+  const f = chapterFixture();
+  f.follow(f.links[0], { metaKey: true });
+  assert.deepEqual(f.menu(), {});
+  f.links[1].target = 'book';
+  f.follow(f.links[0]);
+  assert.deepEqual(f.menu(), {});
+  f.links[1].target = 'two';
+  f.follow(f.links[0]);
+  const next = f.menu()['下一章 · 下卷'];
+  f.workspace.activeLeaf = {};
+  await next();
+  f.workspace.activeLeaf = f.view.leaf;
+  f.index.stat.mtime++;
+  await next();
+  assert.deepEqual(f.menu(), {});
+  assert.deepEqual(f.opened, []);
+});
+
+test('the book shortcut carries its list into the resumed chapter, including same-note headings', async () => {
+  const f = chapterFixture();
+  f.settings.rememberProgress = true;
+  f.scroll();
+  f.tick();
+  f.links[0].target = 'book#A';
+  f.links[1].target = 'book#B';
+  f.render({ querySelectorAll: () => f.links }, { sourcePath: f.index.path });
+  await f.list.banner.click({ preventDefault() {}, stopPropagation() {} });
+  await f.menu()['下一章 · 下卷']();
+  assert.deepEqual(f.opened, [['book#B', f.index.path]]);
+  assert.deepEqual(Object.keys(f.menu()), ['上一章 · 上卷', '返回目录']);
 });

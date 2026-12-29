@@ -67,6 +67,7 @@ function registerFocus(plugin, presets) {
     button(actions, '章节', () => plugin.showReadingChapters());
     const more = button(actions, '更多', () => {
       const menu = new Menu();
+      plugin.reading.addChapterLinks(menu, view);
       const add = (label, action) => menu.addItem(item => item.setTitle(t(label)).onClick(current(action)));
       if (plugin.reading.canReturn(view)) add('返回阅读位置', plugin.reading.returnToReading);
       if (plugin.reading.canResume(view)) add('从上次位置续读', plugin.reading.resumeCurrent);
@@ -125,6 +126,7 @@ function registerFocus(plugin, presets) {
     const view = workspace.activeLeaf?.view;
     if (focus || source !== 'more-options' || (leaf && leaf !== workspace.activeLeaf) ||
         view?.getViewType() !== 'markdown' || view.file !== file) return;
+    plugin.reading.addChapterLinks(menu, view);
     menu.addItem(item => item.setTitle(t('墨读：专注阅读')).setIcon('book-open').onClick(() => {
       if (plugin.active && !focus && workspace.activeLeaf?.view === view && view.file === file) toggleFocus();
     }));
