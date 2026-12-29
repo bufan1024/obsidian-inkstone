@@ -567,7 +567,7 @@ test('Escape outside a dirty composer discards its archived session draft', () =
   let discarded = false;
   menu.inkstoneGetDraft = () => discarded ? null : {note:'不要保留',quote:'宿主原文'};
   menu.inkstoneDiscardDraft = () => {discarded = true;};
-  fixture.plugin.sessionDrafts = new Map([['host.md',{note:'旧草稿'}]]);
+  fixture.plugin.sessionDrafts = new Map([['host.md',{note:'旧草稿',quote:'宿主原文'}]]);
   const events = {};
   fixture.plugin.documents.delete(doc);
   fixture.plugin.registerDomEvent = (_doc,name,callback) => {events[name]=callback;};
@@ -658,4 +658,17 @@ test('exporting 2000 current headings avoids a full-document protection scan per
   const elapsed = Number(process.hrtime.bigint() - started) / 1e6;
   assert.equal(lines.filter(line=>line.startsWith('位置：')).length,2000);
   assert.ok(elapsed < 3000, `2000 headings blocked the synchronous export for ${Math.round(elapsed)} ms`);
+});
+
+test('a later underline or unrelated cancel cannot erase a recoverable thought in the same note', async () => {
+  const f = pluginFixture('第一句。第二句。');
+  const {plugin} = f;
+  const saved = {note:'未保存',quote:'第一句'};
+  plugin.sessionDrafts = new Map([['host.md',saved]]);
+  plugin.saveData = async () => {};
+  plugin.applyPlan = async (capture,plan) => f.setText(core.applyChanges(capture.snapshot,plan.changes));
+  f.openIdea(4,7).onCancel();
+  assert.equal(plugin.sessionDrafts.get('host.md'),saved);
+  await plugin.commit({...plugin.getAnnotationContext(),from:4,to:7},{kind:'underline'});
+  assert.equal(plugin.sessionDrafts.get('host.md'),saved);
 });

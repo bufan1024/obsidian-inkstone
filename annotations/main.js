@@ -1712,7 +1712,7 @@ class ThoughtDraftModal extends Modal {
       input.value = draft.note;
       input.addEventListener('input', () => { draft.note = input.value; });
       new Setting(this.contentEl).addButton(button => button.setButtonText(plugin.t('复制草稿')).onClick(async () => {
-        try { await this.contentEl.ownerDocument.defaultView.navigator.clipboard.writeText(input.value); new Notice(plugin.t('已复制想法草稿。')); }
+        try { await this.contentEl.ownerDocument.defaultView.navigator.clipboard.writeText(input.value); draft.copied = true; new Notice(plugin.t('已复制想法草稿。')); }
         catch { new Notice(plugin.t('复制失败，请选中文字手动复制。')); }
       })).addButton(button => button.setButtonText(plugin.t('丢弃草稿')).onClick(() => { plugin.sessionDrafts.delete(filePath); this.contentEl.empty(); this.onOpen(); }));
     }
@@ -2046,11 +2046,20 @@ module.exports = class InkstoneAnnotations extends Plugin {
     if (!capture) return false;
     try { this.assertCurrent(capture); return true; } catch { return false; }
   }
+  forgetDraft(capture, savedNote) {
+    const draft = this.sessionDrafts?.get(capture?.filePath);
+    if (!draft) return;
+    // A different edit in the same file must not consume a recoverable draft.
+    const quote = capture.annotation?.text ?? capture.snapshot?.slice(capture.from, capture.to);
+    if (draft.quote !== quote) return;
+    if (savedNote === undefined || (draft.copied && draft.note.trim() === savedNote.trim())) {
+      this.sessionDrafts.delete(capture.filePath);
+    }
+  }
   dismissToolbar(doc, discardDraft = false) {
     if (discardDraft && this.toolbars.get(doc)?.inkstoneDiscardDraft) {
       this.toolbars.get(doc).inkstoneDiscardDraft();
-      const filePath = this.toolbarStates.get(doc)?.capture.filePath;
-      if (filePath) this.sessionDrafts?.delete(filePath);
+      this.forgetDraft(this.toolbarStates.get(doc)?.capture);
     }
     const state = this.toolbarStates.get(doc);
     if (state) state.dismissed = true;
@@ -2265,7 +2274,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
         throw error;
       }
     };
-    const close = () => { menu.inkstoneDiscardDraft?.(); this.sessionDrafts?.delete(capture.filePath); this.dismissToolbar(doc); if (anchor?.isConnected) anchor.focus({ preventScroll: true }); };
+    const close = () => { menu.inkstoneDiscardDraft?.(); this.forgetDraft(capture); this.dismissToolbar(doc); if (anchor?.isConnected) anchor.focus({ preventScroll: true }); };
     menu = annotationMenu.createAnnotationMenu({
       doc, record, startComposer, t: (source, params) => this.t(source, params), labelForRecord: item => this.annotationLabel(item),
       bindSaveHotkey: save => {
@@ -2355,7 +2364,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       : buildAnnotationPlan({ document: capture.snapshot, from: capture.from, to: capture.to, ...options });
     await this.applyPlan(capture, plan);
     this.toolbars.get(capture.view.containerEl.ownerDocument)?.inkstoneDiscardDraft?.();
-    this.sessionDrafts?.delete(capture.filePath);
+    if (options.note) this.forgetDraft(capture, options.note);
     this.settings.lastKind = options.kind === 'highlight' ? 'highlight' : 'underline';
     if (options.color) this.settings.lastColor = options.color;
     this.hideToolbars(); await this.saveData(this.settings);
