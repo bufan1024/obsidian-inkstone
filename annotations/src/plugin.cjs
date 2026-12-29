@@ -200,6 +200,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     this.reading = annotationReading.registerReading(this);
     annotationChapters.registerChapters(this);
     annotationViews.registerExcerptActions(this);
+    annotationLinked.registerLinked(this);
     this.registerView(annotationViews.VIEW_TYPE, leaf => new (annotationViews.createSidebarClass(this))(leaf));
     this.registerEditorExtension(annotationEditor.createEditorExtension(this));
     this.registerMarkdownPostProcessor((element, context) => this.processReadingSection(element, context));

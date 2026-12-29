@@ -9,6 +9,7 @@ const modules = {
   annotationFocus: 'focus',
   annotationReading: 'reading',
   annotationChapters: 'chapters',
+  annotationLinked: 'linked',
   annotationExcerpts: 'excerpts',
   annotationI18n: 'i18n',
 };
