@@ -148,6 +148,28 @@ test('search, color and thoughts-only filters compose while export retains every
   assert.deepEqual(fixture.calls, [['export']]);
 });
 
+test('missing thoughts includes native highlights and blank notes while preserving mutually exclusive filters', async () => {
+  const f = setup();
+  f.setContext({...f.context, records:[
+    ...f.context.records, {...record(100, 'highlight', null, '丙'), native:true}, record(140, 'highlight', 'blue', '丁', '   '),
+  ]});
+  await f.view.onOpen();
+  const {thoughts, missing, clear} = f.view.controls;
+  missing.checked = true;
+  missing.dispatchEvent(new Event('change'));
+  assert.equal(f.view.matches.map(r=>r.text).join(''), '乙丙丁');
+  thoughts.checked = true;
+  thoughts.dispatchEvent(new Event('change'));
+  assert.equal(missing.checked, false);
+  assert.equal(f.view.matches.length, 1);
+  missing.checked = true;
+  missing.dispatchEvent(new Event('change'));
+  assert.equal(thoughts.checked, false);
+  clear.dispatchEvent(new Event('click'));
+  assert.equal(missing.checked, false);
+  assert.equal(f.view.matches.length, 4);
+});
+
 test('search and thought controls keep their identity and keyboard focus through filters and source edits', async () => {
   const fixture = setup();
   await fixture.view.onOpen();
