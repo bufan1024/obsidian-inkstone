@@ -8,6 +8,7 @@
 body.theme-light {
   --inkstone-line-height: 1.75;
   --inkstone-line-width: 40em;
+  --inkstone-wide-width: 64rem;
   --inkstone-comic-width: 52rem;
   --inkstone-comic-shelf-width: 68rem;
   --inkstone-comic-page-gap: 16px;
@@ -522,6 +523,30 @@ body.theme-light {
   .theme-light .markdown-preview-view.inkstone-focus > .markdown-preview-sizer > .mod-header .metadata-container,
   .theme-light .markdown-preview-view.inkstone-focus > .markdown-preview-sizer:has(> .el-h1) > .mod-header .inline-title {
     display: none;
+  }
+
+  /* Measure the available width inside the reading pane, including split views.
+   * Only top-level media and tables may extend past the prose column. */
+  .theme-light .markdown-preview-view.is-readable-line-width:is(.inkstone-wide-images, .inkstone-wide-tables) {
+    container: inkstone-wide / inline-size;
+  }
+
+  .theme-light .markdown-preview-view.is-readable-line-width.inkstone-wide-images > .markdown-preview-sizer > .el-p:has(> p > :is(.image-embed, img):only-child),
+  .theme-light .markdown-preview-view.is-readable-line-width.inkstone-wide-tables > .markdown-preview-sizer > :is(.el-table, div:has(> .table-wrapper, > table)) {
+    --inkstone-wide-block: max(100%, min(var(--inkstone-wide-width), 100cqi));
+    width: var(--inkstone-wide-block);
+    max-width: none;
+    margin-inline: calc((100% - var(--inkstone-wide-block)) / 2);
+  }
+
+  .theme-light .markdown-preview-view.inkstone-wide-images > .markdown-preview-sizer > .el-p > p > :is(.image-embed, img):only-child {
+    display: block;
+    margin-inline: auto;
+  }
+
+  .theme-light .markdown-preview-view.inkstone-wide-tables > .markdown-preview-sizer > div > .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
   }
 }
 
