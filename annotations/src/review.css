@@ -19,3 +19,11 @@
 @media (pointer: coarse) {
   .inkstone-annotation-sidebar :is(button.inkstone-excerpt-actions, .inkstone-back-to-source, summary) { min-height: 44px; min-width: 44px; }
 }
+
+/* Linked note confirmation. */
+.inkstone-review-path { margin: 12px 0; font: 600 var(--font-ui-small)/1.5 var(--font-interface); overflow-wrap: anywhere; }
+.inkstone-review-preview {
+  max-height: 40dvh; overflow: auto; padding: 12px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: var(--font-ui-small)/1.65 var(--font-text);
+  background-color: var(--background-secondary);
+}
