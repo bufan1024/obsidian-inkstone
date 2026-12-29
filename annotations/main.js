@@ -1265,7 +1265,7 @@ function registerExcerptActions(plugin) {
   };
 }
 
-module.exports = { VIEW_TYPE, createSidebarClass, registerExcerptActions, FILTERS, filterRecords, messages };
+module.exports = { VIEW_TYPE, createSidebarClass, registerExcerptActions, FILTERS, filterRecords, groupByHeading, messages };
 
 return module.exports; })();
 const annotationMenu = (() => { const module = { exports: {} };
@@ -2304,12 +2304,41 @@ const messages = {
   '正在读取 {done} / {total} 篇笔记': 'Reading {done} of {total} notes',
   '{files} 篇笔记 · {count} 条标注': '{files} notes · {count} annotations',
   '加载更多': 'Load more',
+  '看上下文': 'Show context',
+  '收起': 'Collapse',
+  '此处无法预览上下文，请定位原文。': 'Context unavailable. Go to the source passage.',
   '导出专题（{count}）': 'Export collection ({count})',
   '墨读专题摘录': 'Inkstone collection',
   '选择的笔记中没有标注。': 'No annotations found in the selected notes.',
   '无法读取笔记 {path}。': 'Could not read {path}.',
   '关闭': 'Close',
 };
+
+// Only project a bounded stretch of the same line, using the original offsets
+// even when the highlighted text occurs more than once.
+function contextSide(raw, before) {
+  const line = raw.split(/[\r\n]/).at(before ? -1 : 0);
+  const text = annotationCore.projectReadingParagraph(line)?.text;
+  if (!text?.trim() || /%%|==|-->|[\[\]|`$]/.test(text)) return '';
+  const sentences = Array.from(new Intl.Segmenter(undefined, {granularity: 'sentence'}).segment(text));
+  const nearest = (before ? sentences.reverse() : sentences).find(part => /[\p{L}\p{N}]/u.test(part.segment));
+  const fragment = !nearest ? text : before ? text.slice(nearest.index) : text.slice(0, nearest.index + nearest.segment.length);
+  const chars = Array.from(fragment);
+  if (chars.length <= 80) return fragment;
+  return before ? '…' + chars.slice(-80).join('') : chars.slice(0, 80).join('') + '…';
+}
+
+function chapterFor(source, record, plugin) {
+  if (!source.chapters) {
+    const headings = plugin.headingsFor(source.file, source.snapshot);
+    source.chapters = new Map();
+    const sections = annotationViews.groupByHeading(source.records.map(record => ({record})), headings);
+    for (const section of sections) {
+      for (const item of section.items) source.chapters.set(item.record, section.title);
+    }
+  }
+  return source.chapters.get(record);
+}
 
 // Keep only matching notes for the lifetime of this modal. Yield even when all
 // reads are cache hits so Escape and the cancel button can interrupt a scan.
@@ -2382,6 +2411,33 @@ function registerReview(plugin) {
       const text = plain ? records.map(r => [r.text, r.note].filter(Boolean).join('\n')).join('\n\n') : excerpt(context, records, '');
       await anchor.ownerDocument.defaultView.navigator.clipboard.writeText(text);
       new Notice(t('已复制到剪贴板。'));
+    }
+
+    addContextToggle(actions, quote, source, record) {
+      const { snapshot } = source;
+      const { from, referenceTo, text } = record;
+      if (!/[^\r\n]/.test((snapshot[from - 1] || '') + (snapshot[referenceTo] || ''))) return;
+      let expanded = false;
+      const toggle = button(actions, t('看上下文'), async () => {
+        if (expanded) {
+          quote.textContent = text;
+        } else {
+          try { await this.checkSource(source); }
+          catch (error) { return notice(error); }
+          if (expanded) return;
+          const before = contextSide(snapshot.slice(Math.max(0, from - 512), from), true);
+          const after = contextSide(snapshot.slice(referenceTo, referenceTo + 512), false);
+          if (!before && !after) return new Notice(t('此处无法预览上下文，请定位原文。'));
+          quote.empty();
+          if (before) quote.createEl('span', {text: before});
+          quote.createEl('strong', {text});
+          if (after) quote.createEl('span', {text: after});
+        }
+        expanded = !expanded;
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.textContent = expanded ? t('收起') : t('看上下文');
+      });
+      toggle.setAttribute('aria-expanded', 'false');
     }
 
     async locate(context, record) {
@@ -2468,12 +2524,15 @@ function registerReview(plugin) {
             const record = records[index++];
             const item = list.createEl('article');
             const row = item.createDiv({cls: 'inkstone-review-summary'});
-            row.createEl('span', {text: record.native ? t('原生高亮（只读）') : plugin.annotationLabel(record)});
-            button(row, t('定位原文'), () => this.locate(source, record));
-            const extra = button(row, '⋯', () => plugin.showExcerptActions(extra, {...source, review: this}, [record], true));
+            const style = record.native ? t('原生高亮（只读）') : plugin.annotationLabel(record);
+            row.createEl('span', {text: [chapterFor(source, record, plugin), style].filter(Boolean).join(' · ')});
+            const actions = row.createDiv({cls: 'inkstone-review-actions'});
+            const quote = item.createEl('blockquote', {text: record.text});
+            this.addContextToggle(actions, quote, source, record);
+            button(actions, t('定位原文'), () => this.locate(source, record));
+            const extra = button(actions, '⋯', () => plugin.showExcerptActions(extra, {...source, review: this}, [record], true));
             extra.setAttribute('aria-label', t('复制摘录及更多操作'));
             extra.setAttribute('aria-haspopup', 'menu');
-            item.createEl('blockquote', {text: record.text});
             if (record.note) item.createEl('p', {text: record.note});
             if (index === records.length) { group++; index = 0; }
           }

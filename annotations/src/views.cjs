@@ -400,4 +400,4 @@ function registerExcerptActions(plugin) {
   };
 }
 
-module.exports = { VIEW_TYPE, createSidebarClass, registerExcerptActions, FILTERS, filterRecords, messages };
+module.exports = { VIEW_TYPE, createSidebarClass, registerExcerptActions, FILTERS, filterRecords, groupByHeading, messages };
