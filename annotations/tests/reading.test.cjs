@@ -284,3 +284,38 @@ test('nested shelf links require the unique saved chapter path and a current hea
   metadataCache.getFileCache = () => null;
   assert.deepEqual(shown(), []);
 });
+
+function bookLinks(f, comic = false) {
+  const files = [f.file, { path: '目录/two.md', extension: 'md' }];
+  f.metadataCache.getCache = () => ({ frontmatter: { cssclasses: comic ? [] : ['inkstone-book-index'] } });
+  f.metadataCache.getFirstLinkpathDest = name => files[['book', 'two'].indexOf(name)];
+  const list = { before(button) { this.banner = button; }, closest: () => comic ? {} : null };
+  const links = ['book', 'two'].map((target, i) => ({
+    ownerDocument: f.doc, textContent: ['上卷', '下卷'][i], target,
+    getAttribute() { return this.target; },
+    closest: selector => selector === 'ol' ? list : null,
+    after(button) { this.inline = button; },
+  }));
+  return { list, links, files, render: () => f.render({ querySelectorAll: () => links }, { sourcePath: 'index.md' }) };
+}
+
+test('book and comic lists offer one latest chapter shortcut, preserving the individual links', async () => {
+  for (const comic of [false, true]) {
+    const f = fixture({ rememberProgress: true, readingHistory: [
+      { path: 'unrelated.md', ratio: .9 }, { path: '目录/two.md', ratio: .42 }, { path: '目录/book.md', ratio: .8 },
+    ] });
+    const { list, links, render } = bookLinks(f, comic);
+    render();
+    assert.equal(list.banner.textContent, '继续阅读 · 下卷 · 本文 42%');
+    assert.deepEqual(links.map(link => link.inline.textContent), ['续读 80%', '续读 42%']);
+    links[1].target = 'two#Other';
+    render();
+    assert.equal(list.banner.textContent, '继续阅读 · 上卷 · 本文 80%');
+    await list.banner.click({preventDefault() {}, stopPropagation() {}});
+    assert.equal(f.scroller.scrollTop, 800);
+    await f.controller.setEnabled(false);
+    const paused = bookLinks(f, comic);
+    paused.render();
+    assert.equal(paused.list.banner, undefined);
+  }
+});
