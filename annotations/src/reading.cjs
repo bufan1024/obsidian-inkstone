@@ -355,24 +355,26 @@ function registerReading(plugin) {
     if (settings.readingHistory.length !== items.length) { refreshLinks(); void save(); }
   }
 
+  const resumeCurrent = () => run(() => resume(find(plugin.currentView().file.path)));
+  const returnToReading = () => run(() => {
+    const view = plugin.currentView();
+    const mark = returns.get(view);
+    if (mark?.path !== view.file.path) return notice('当前笔记没有可返回的位置。');
+    if (workspace.activeLeaf !== view.leaf) workspace.setActiveLeaf(view.leaf, { focus: true });
+    intent = null;
+    if (pending) flush();
+    move(view, mark);
+    returns.delete(view);
+  });
   for (const [id, name, action] of [
-    ['resume-reading', '墨读：从上次位置续读', () => resume(find(plugin.currentView().file.path))],
-    ['recent-reading', '墨读：最近阅读', () => {
+    ['resume-reading', '墨读：从上次位置续读', resumeCurrent],
+    ['recent-reading', '墨读：最近阅读', () => run(() => {
       if (!settings.rememberProgress) return notice('请在墨读设置中开启「记住阅读进度」。');
       flush();
       new RecentModal(plugin.app).open();
-    }],
-    ['return-to-reading', '墨读：返回阅读位置', () => {
-      const view = plugin.currentView();
-      const mark = returns.get(view);
-      if (mark?.path !== view.file.path) return notice('当前笔记没有可返回的位置。');
-      if (workspace.activeLeaf !== view.leaf) workspace.setActiveLeaf(view.leaf, { focus: true });
-      intent = null;
-      if (pending) flush();
-      move(view, mark);
-      returns.delete(view);
-    }],
-  ]) plugin.addCommand({ id, name: t(name), callback: () => run(action) });
+    })],
+    ['return-to-reading', '墨读：返回阅读位置', returnToReading],
+  ]) plugin.addCommand({ id, name: t(name), callback: action });
 
   bind(document);
   plugin.registerEvent(workspace.on('window-open', (_window, win) => bind(win.document)));
@@ -403,7 +405,9 @@ function registerReading(plugin) {
   });
 
   return {
-    rememberReturn, recordPage,
+    rememberReturn, recordPage, resumeCurrent, returnToReading,
+    canReturn: view => returns.get(view)?.path === view.file.path,
+    canResume: view => settings.rememberProgress && !!find(view.file.path),
     jumpToChapter(view, line, ratio) {
       rememberReturn(view);
       jump(plugin, view, line, 0, ratio);

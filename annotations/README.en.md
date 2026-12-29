@@ -143,7 +143,7 @@ In the example, a search for **桥** (bridge) with **With thoughts only** checke
 
 ## Reading and chapters
 
-- **Toggle focused reading** temporarily hides navigation. Other split panes remain available. Choose **Exit focus**, press `Esc` or repeat the command to return.
+- **Toggle focused reading** temporarily hides navigation. You can also enter focus from the current note’s **⋯** menu. Tap the reading control to show or hide paging and chapter controls. Other split panes remain available. Choose **Exit focus**, press `Esc` or repeat the command to return.
 - **Chapters and annotation counts** lets you search headings and jump to a section. Subsections have their own counts. After jumping to a heading or mark or resuming a note, **Return to previous position** returns once to the most recent starting point in that pane.
 - **Remember reading progress** is off by default. Turn it on, scroll or page through a note and pause briefly. Next time, use **Recent reading** or **Resume this note**. Repeated passages, major edits or images still loading can affect positioning.
 - **Create a comic chapter from images** reads local images directly in the chosen folder in natural filename order. Choose continuous pages, a seamless strip or two-page spreads starting on the left or right. **Create a reading index from a folder** links chapter notes and can include subfolders. Check the preview before creating the new Markdown file. Original files stay intact. Comic layouts use the Inkstone light theme.

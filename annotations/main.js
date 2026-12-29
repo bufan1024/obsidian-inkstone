@@ -1496,14 +1496,21 @@ return module.exports; })();
 const annotationFocus = (() => { const module = { exports: {} };
 'use strict';
 
-const { Notice } = require('obsidian');
+const { Menu, Notice } = require('obsidian');
 
 const messages = {
   '墨读：切换专注阅读': 'Inkstone: Toggle focused reading',
+  '墨读：专注阅读': 'Inkstone: Focused reading',
+  '阅读': 'Reading',
+  '章节': 'Chapters',
+  '从上次位置续读': 'Resume this note',
+  '返回阅读位置': 'Return to previous position',
+  '应用排版到本库': 'Apply layout to this vault',
+  '未能保存阅读排版。': 'Could not save the reading layout.',
   '退出专注': 'Exit focus',
 };
 
-function registerFocus(plugin) {
+function registerFocus(plugin, presets) {
   const { workspace } = plugin.app;
   const t = key => plugin.t(key);
   let focus = null;
@@ -1513,9 +1520,56 @@ function registerFocus(plugin) {
     if (!focus) return;
     focus.view.containerEl.classList.remove('inkstone-reading-focus');
     focus.workspace?.classList.remove('inkstone-reading-workspace');
-    focus.button.ownerDocument.removeEventListener('keydown', onKey);
-    focus.button.remove();
+    focus.controls.ownerDocument.removeEventListener('keydown', onKey);
+    focus.controls.ownerDocument.removeEventListener('focusin', onInput);
+    focus.controls.remove();
     focus = null;
+  }
+
+  function readingControls(view) {
+    const controls = view.containerEl.createDiv({ cls: 'inkstone-reading-controls' });
+    const header = controls.createDiv();
+    const actions = controls.createDiv({ cls: 'inkstone-reading-actions' });
+    // A native menu can outlive the note or window which opened it.
+    const current = action => () => {
+      if (focus?.controls === controls && workspace.activeLeaf === view.leaf && view.file === focus.file) return action();
+    };
+    function button(parent, label, action, cls) {
+      const el = parent.createEl('button', { cls, text: t(label), attr: { type: 'button' } });
+      el.addEventListener('click', current(action));
+      return el;
+    }
+    const toggle = button(header, '阅读', () => expand(actions.hidden), 'inkstone-reading-toggle');
+    function expand(open) {
+      actions.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+    expand(false);
+    button(header, '退出专注', exitFocus, 'inkstone-reading-exit');
+    for (const [direction, label, short] of [[-1, '上一屏', 'Prev'], [1, '下一屏', 'Next']]) {
+      const page = button(actions, label, () => plugin.turnPage(direction));
+      page.setAttribute('aria-label', t(label));
+      if (plugin.settings?.language === 'en') page.textContent = short;
+    }
+    button(actions, '章节', () => plugin.showReadingChapters());
+    const more = button(actions, '更多', () => {
+      const menu = new Menu();
+      const add = (label, action) => menu.addItem(item => item.setTitle(t(label)).onClick(current(action)));
+      if (plugin.reading.canReturn(view)) add('返回阅读位置', plugin.reading.returnToReading);
+      if (plugin.reading.canResume(view)) add('从上次位置续读', plugin.reading.resumeCurrent);
+      menu.addItem(item => item.setTitle(t('应用排版到本库')).setIsLabel(true));
+      for (const [id, [name]] of Object.entries(presets)) {
+        add(name, () => plugin.applyReadingPreset(id).catch(() => new Notice(t('未能保存阅读排版。'))));
+      }
+      const rect = more.getBoundingClientRect();
+      menu.showAtPosition({ x: rect.left, y: rect.bottom }, controls.ownerDocument);
+    });
+    more.setAttribute('aria-haspopup', 'menu');
+    return { controls, expand };
+  }
+
+  function onInput(event) {
+    if (event.target.matches('textarea, input, [contenteditable=true]')) focus.expand(false);
   }
 
   function toggleFocus() {
@@ -1528,15 +1582,14 @@ function registerFocus(plugin) {
     // Split panes retain their own layout and sidebars.
     const singlePane = root && single(root);
     if (singlePane) root.classList.add('inkstone-reading-workspace');
-    const button = pane.createEl('button', { cls: 'inkstone-reading-exit', text: t('退出专注'), attr: { type: 'button' } });
-    button.addEventListener('click', exitFocus);
+    focus = { view, file: view.file, ...readingControls(view), workspace: singlePane ? root : null };
     pane.ownerDocument.addEventListener('keydown', onKey);
-    focus = { view, file: view.file, button, workspace: singlePane ? root : null };
+    pane.ownerDocument.addEventListener('focusin', onInput);
   }
 
   function onKey(event) {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
-    const doc = focus?.button.ownerDocument;
+    const doc = focus?.controls.ownerDocument;
     if (!doc || doc.querySelector('.modal-container, .menu, .inkstone-selection-toolbar')) return;
     exitFocus();
   }
@@ -1548,6 +1601,14 @@ function registerFocus(plugin) {
       catch (error) { new Notice(t(error.message)); }
     },
   });
+  plugin.registerEvent(workspace.on('file-menu', (menu, file, source, leaf) => {
+    const view = workspace.activeLeaf?.view;
+    if (focus || source !== 'more-options' || (leaf && leaf !== workspace.activeLeaf) ||
+        view?.getViewType() !== 'markdown' || view.file !== file) return;
+    menu.addItem(item => item.setTitle(t('墨读：专注阅读')).setIcon('book-open').onClick(() => {
+      if (plugin.active && !focus && workspace.activeLeaf?.view === view && view.file === file) toggleFocus();
+    }));
+  }));
   for (const name of ['active-leaf-change', 'file-open', 'layout-change']) {
     plugin.registerEvent(workspace.on(name, () => {
       if (focus && (workspace.activeLeaf !== focus.view.leaf || focus.view.file !== focus.file ||
@@ -1555,7 +1616,7 @@ function registerFocus(plugin) {
     }));
   }
   plugin.registerEvent(workspace.on('window-close', (_window, win) => {
-    if (focus?.button.ownerDocument === win.document) exitFocus();
+    if (focus?.controls.ownerDocument === win.document) exitFocus();
   }));
   plugin.register(exitFocus);
 }
@@ -1921,24 +1982,26 @@ function registerReading(plugin) {
     if (settings.readingHistory.length !== items.length) { refreshLinks(); void save(); }
   }
 
+  const resumeCurrent = () => run(() => resume(find(plugin.currentView().file.path)));
+  const returnToReading = () => run(() => {
+    const view = plugin.currentView();
+    const mark = returns.get(view);
+    if (mark?.path !== view.file.path) return notice('当前笔记没有可返回的位置。');
+    if (workspace.activeLeaf !== view.leaf) workspace.setActiveLeaf(view.leaf, { focus: true });
+    intent = null;
+    if (pending) flush();
+    move(view, mark);
+    returns.delete(view);
+  });
   for (const [id, name, action] of [
-    ['resume-reading', '墨读：从上次位置续读', () => resume(find(plugin.currentView().file.path))],
-    ['recent-reading', '墨读：最近阅读', () => {
+    ['resume-reading', '墨读：从上次位置续读', resumeCurrent],
+    ['recent-reading', '墨读：最近阅读', () => run(() => {
       if (!settings.rememberProgress) return notice('请在墨读设置中开启「记住阅读进度」。');
       flush();
       new RecentModal(plugin.app).open();
-    }],
-    ['return-to-reading', '墨读：返回阅读位置', () => {
-      const view = plugin.currentView();
-      const mark = returns.get(view);
-      if (mark?.path !== view.file.path) return notice('当前笔记没有可返回的位置。');
-      if (workspace.activeLeaf !== view.leaf) workspace.setActiveLeaf(view.leaf, { focus: true });
-      intent = null;
-      if (pending) flush();
-      move(view, mark);
-      returns.delete(view);
-    }],
-  ]) plugin.addCommand({ id, name: t(name), callback: () => run(action) });
+    })],
+    ['return-to-reading', '墨读：返回阅读位置', returnToReading],
+  ]) plugin.addCommand({ id, name: t(name), callback: action });
 
   bind(document);
   plugin.registerEvent(workspace.on('window-open', (_window, win) => bind(win.document)));
@@ -1969,7 +2032,9 @@ function registerReading(plugin) {
   });
 
   return {
-    rememberReturn, recordPage,
+    rememberReturn, recordPage, resumeCurrent, returnToReading,
+    canReturn: view => returns.get(view)?.path === view.file.path,
+    canResume: view => settings.rememberProgress && !!find(view.file.path),
     jumpToChapter(view, line, ratio) {
       rememberReturn(view);
       jump(plugin, view, line, 0, ratio);
@@ -2048,6 +2113,7 @@ function registerChapters(plugin) {
     modal.open();
   }
 
+  plugin.showReadingChapters = chapters;
   plugin.addCommand({ id: 'reading-chapters', name: t('墨读：章节与标注分布'), callback: chapters });
 }
 
@@ -3265,7 +3331,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     this.readingTargets = new WeakMap(); this.readingRefreshes = new WeakMap(); this.recordCache = new Map();
     this.toolbars = new Map(); this.toolbarStates = new WeakMap(); this.toolbarTimers = new Map(); this.readingOriginals = new Map();
     this.lastAction = null; this.lastMarkdownView = null; this.sessionDrafts = new Map();
-    annotationFocus.registerFocus(this);
+    annotationFocus.registerFocus(this, PRESETS);
     this.reading = annotationReading.registerReading(this);
     annotationChapters.registerChapters(this);
     annotationViews.registerExcerptActions(this);
