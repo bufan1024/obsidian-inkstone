@@ -37,7 +37,7 @@ class Element {
   button(label) { return this.findAll('button').find(child=>child.textContent === label); }
 }
 
-function setup() {
+function setup(reviewTopics = []) {
   const a = {path:'阅读/A.md',extension:'md'}, b = {path:'B.md',extension:'md'};
   const notes = new Map([
     [a,'<u class="inkstone-underline">甲</u>[^inkstone-1]\n\n[^inkstone-1]: 记得复习'],
@@ -78,7 +78,7 @@ function setup() {
     create: async (path,body) => {created.push({path,body});return {path};},
   };
   const plugin = {
-    app:{vault,workspace}, active:true, modals:new Set(), addCommand:item=>commands.push(item), registerEvent(){},
+    app:{vault,workspace}, settings:{reviewTopics}, active:true, modals:new Set(), addCommand:item=>commands.push(item), registerEvent(){},
     t:(source,params) => source.replace(/\{(\w+)\}/g,(_,key)=>params[key]),
     selectedMarkdownFiles: selected => [...new Set(selected.flatMap(item=>item.children||[item]))],
     recordsFor: snapshot=>core.parseAnnotations(snapshot),
@@ -278,4 +278,51 @@ test('a changed selected note prevents partial copies and export', async () => {
   assert.equal(f.notices.length, 2);
   f.ui.button('退出多选').events.click();
   assert.equal(f.ui.button('导出专题（2）').disabled,false);
+});
+
+test('saved topics persist only the requested scope and filters, rescan on demand and allow removal', async () => {
+  const f = setup();
+  let saved;
+  f.plugin.saveData = async settings => {saved = JSON.parse(JSON.stringify(settings.reviewTopics));};
+  f.plugin.reviewAnnotations([f.a,f.b]);
+  await f.modal.ready;
+  const [search, thoughts] = f.ui.findAll('input');
+  search.value = '复习';
+  thoughts.checked = true;
+  f.ui.findAll('select')[0].value = 'underline';
+  search.events.input();
+  assert.equal(saved,undefined);
+  f.ui.button('保存条件').events.click();
+  f.ui.findAll('input').find(input=>input.attr.type==='text').value = '课后';
+  await f.ui.button('保存专题').events.click();
+  assert.deepEqual(saved,[{name:'课后',paths:[f.a.path,f.b.path],query:'复习',style:'underline',thoughtsOnly:true}]);
+  const next = setup(saved);
+  next.plugin.saveData = f.plugin.saveData;
+  next.notes.set(next.a,next.notes.get(next.a).replace('甲','新原文'));
+  next.plugin.reviewAnnotations();
+  assert.equal(next.reads.length,0);
+  next.ui.button('课后').events.click();
+  await next.modal.ready;
+  assert.deepEqual(next.ui.findAll('blockquote').map(el=>el.textContent),['新原文']);
+  assert.equal(next.ui.findAll('input')[0].value,'复习');
+  assert.equal(next.ui.findAll('input')[1].checked,true);
+  next.modal.close();
+  next.plugin.reviewAnnotations();
+  next.ui.button('删除').events.click();
+  await next.ui.button('确认删除').events.click();
+  assert.deepEqual(saved,[]);
+  assert.equal(next.created.length,0);
+});
+
+test('saved topics reject missing sources and retain the topic on failed deletion', async () => {
+  const f = setup([{name:'失效',paths:['B.md','旧笔记.md'],query:'',style:'all',thoughtsOnly:false}]);
+  f.plugin.reviewAnnotations();
+  f.ui.button('失效').events.click();
+  assert.equal(f.reads.length,0);
+  assert.match(f.notices[0],/来源路径/);
+  f.plugin.saveData = async () => { throw new Error('read-only'); };
+  f.ui.button('删除').events.click();
+  await f.ui.button('确认删除').events.click();
+  assert.equal(f.plugin.settings.reviewTopics.length,1);
+  assert.match(f.notices[1],/无法保存/);
 });

@@ -2360,6 +2360,17 @@ const messages = {
   '选择摘录：{quote}': 'Select excerpt: {quote}',
   '已选 {selected} / 匹配 {count}': '{selected} selected / {count} matches',
   '导出所选（{count}）': 'Export selected ({count})',
+  '保存条件': 'Save filters',
+  '仅保存专题名称、来源路径及筛选条件，打开时重新读取原文。': 'Only the name, source paths and filters are saved. Notes are read again when you open the review.',
+  '专题名称': 'Collection name',
+  '保存专题': 'Save collection',
+  '请输入未使用的专题名称。': 'Enter a unique collection name.',
+  '已保存专题。': 'Collection saved.',
+  '无法保存专题设置。': 'Could not save collection settings.',
+  '已保存的专题': 'Saved collections',
+  '选择其他笔记或文件夹': 'Choose a different note or folder',
+  '来源路径已变化，请重新选择。': 'A source has moved. Choose the notes or folders again.',
+  '确认删除': 'Confirm deletion',
   '看上下文': 'Show context',
   '收起': 'Collapse',
   '此处无法预览上下文，请定位原文。': 'Context unavailable. Go to the source passage.',
@@ -2426,20 +2437,37 @@ async function scanNotes(plugin, selected, isOpen, progress) {
 function registerReview(plugin) {
   const { button, checkSource } = annotationLinked;
   const { Menu, Modal, Notice } = require('obsidian');
-  const { app } = plugin;
+  const { app, settings } = plugin;
   const t = (source, params) => plugin.t(source, params);
   const notice = error => new Notice(t(error.message || '未能操作标注，请重新打开当前笔记。'));
   const opened = modal => plugin.active && plugin.modals.has(modal);
   const excerpt = (context, records, path, at = new Date().toISOString()) =>
     plugin.excerptLines(context.file, context.snapshot, path, at, records).join('\n');
 
+  settings.reviewTopics = (settings.reviewTopics || []).filter(topic =>
+    typeof topic?.name === 'string' && topic.name.trim() && typeof topic.query === 'string' &&
+    Array.isArray(topic.paths) && topic.paths.length && topic.paths.every(path => typeof path === 'string' && path) &&
+    annotationViews.FILTERS.some(([value]) => value === topic.style))
+    .map(({name, paths, query, style, thoughtsOnly}) => ({name, paths, query, style, thoughtsOnly:thoughtsOnly === true}));
+
+  async function saveTopics(topics) {
+    const previous = settings.reviewTopics;
+    settings.reviewTopics = topics;
+    try { await plugin.saveData(settings); return true; }
+    catch {
+      settings.reviewTopics = previous;
+      new Notice(t('无法保存专题设置。'));
+      return false;
+    }
+  }
+
   class Review extends Modal {
-    constructor(selected) { super(app); this.selected = selected; }
+    constructor(selected, topic) { super(app); this.selected = selected; this.topic = topic; }
     onClose() { plugin.modals.delete(this); this.contentEl.empty(); }
     async onOpen() {
       plugin.modals.add(this);
       this.modalEl.addClass('inkstone-review');
-      this.contentEl.createEl('h2', {text: t('跨笔记回顾')});
+      this.contentEl.createEl('h2', {text: this.topic?.name || t('跨笔记回顾')});
       const body = this.contentEl.createDiv();
       const status = body.createEl('p', {attr: {'role': 'status'}});
       button(body, t('取消'), () => this.close());
@@ -2546,19 +2574,45 @@ function registerReview(plugin) {
       const search = filters.createEl('input', {attr: {type: 'search', placeholder, 'aria-label': placeholder}});
       const style = filters.createEl('select', {attr: {'aria-label': t('筛选标注颜色')}});
       for (const [value, label] of annotationViews.FILTERS) {
-        if (value === 'native' && !sources.some(s => s.records.some(record => record.native))) continue;
+        if (value === 'native' && this.topic?.style !== value && !sources.some(s => s.records.some(record => record.native))) continue;
         const text = ['all', 'native', 'underline'].includes(value) ? t(label) : plugin.annotationLabel({kind: 'highlight', color: value});
         style.createEl('option', {text, attr: {value}});
       }
       const label = filters.createEl('label');
       const thoughts = label.createEl('input', {attr: {type: 'checkbox'}});
       label.createEl('span', {text: t('仅有想法')});
+      search.value = this.topic?.query || '';
+      style.value = this.topic?.style || 'all';
+      thoughts.checked = this.topic?.thoughtsOnly === true;
       const summary = body.createDiv({cls: 'inkstone-review-summary'});
       const status = summary.createEl('span', {attr: {role: 'status'}});
+      const editor = body.createDiv({cls:'inkstone-review-filters'});
+      editor.hidden = true;
+      const saveFilters = button(summary, t('保存条件'), () => {
+        editor.hidden = !editor.hidden;
+        if (!editor.hidden) name.focus();
+      });
+      editor.createEl('span', {text:t('仅保存专题名称、来源路径及筛选条件，打开时重新读取原文。')});
+      const name = editor.createEl('input', {attr:{type:'text', maxlength:'80', placeholder:t('专题名称'), 'aria-label':t('专题名称')}});
+      const submit = button(editor, t('保存专题'), async () => {
+        const title = name.value.trim();
+        if (!title || settings.reviewTopics.some(topic => topic.name === title)) return new Notice(t('请输入未使用的专题名称。'));
+        const paths = [...new Set(this.selected.filter(f => f.extension === 'md' || Array.isArray(f.children)).map(f => f.path))];
+        const topic = {name:title, paths, query:search.value, style:style.value, thoughtsOnly:thoughts.checked};
+        submit.disabled = true;
+        if (await saveTopics([...settings.reviewTopics, topic])) {
+          name.value = '';
+          editor.hidden = true;
+          new Notice(t('已保存专题。'));
+        }
+        submit.disabled = false;
+      });
       let matches = [], count = 0, selecting = false;
       const picked = new Map();
       const select = button(summary, '', () => {
         selecting = !selecting;
+        editor.hidden = true;
+        saveFilters.hidden = selecting;
         for (const box of picked.values()) box.checked = false;
         picked.clear();
         update();
@@ -2652,9 +2706,37 @@ function registerReview(plugin) {
     }
   }
 
+  const choose = () => plugin.pickReviewSource(file => plugin.reviewAnnotations([file]));
   plugin.reviewAnnotations = selected => {
-    if (selected) new Review(selected).open();
-    else plugin.pickReviewSource(file => plugin.reviewAnnotations([file]));
+    if (selected) return new Review(selected).open();
+    if (!settings.reviewTopics.length) return choose();
+    const modal = new Modal(app);
+    modal.onClose = () => { plugin.modals.delete(modal); modal.contentEl.empty(); };
+    modal.onOpen = () => {
+      plugin.modals.add(modal);
+      modal.contentEl.createEl('h2', {text:t('已保存的专题')});
+      button(modal.contentEl, t('选择其他笔记或文件夹'), () => { modal.close(); choose(); });
+      for (const topic of settings.reviewTopics) {
+        const row = modal.contentEl.createDiv({cls:'inkstone-review-summary'});
+        const open = button(row, topic.name, () => {
+          const files = topic.paths.map(path => path === '/' ? app.vault.getRoot() : app.vault.getAbstractFileByPath(path));
+          if (files.some(file => !file || (file.extension !== 'md' && !Array.isArray(file.children)))) {
+            return new Notice(t('来源路径已变化，请重新选择。'));
+          }
+          modal.close();
+          new Review(files, topic).open();
+        }, 'inkstone-review-topic');
+        open.setAttribute('title', topic.paths.join('\n'));
+        let confirm = false;
+        const remove = button(row, t('删除'), async () => {
+          if (!confirm) { confirm = true; remove.textContent = t('确认删除'); return; }
+          remove.disabled = true;
+          if (await saveTopics(settings.reviewTopics.filter(item => item !== topic))) row.remove();
+          remove.disabled = false;
+        });
+      }
+    };
+    modal.open();
   };
   plugin.addCommand({id: 'review-annotations', name: t('墨读：跨笔记回顾'), callback: () => plugin.reviewAnnotations()});
   for (const event of ['file-menu', 'files-menu']) plugin.registerEvent(app.workspace.on(event, (menu, selected) => {
@@ -3459,6 +3541,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       nativeHighlights: saved.nativeHighlights === true,
       rememberProgress: saved.rememberProgress === true,
       readingHistory: Array.isArray(saved.readingHistory) ? saved.readingHistory : [],
+      reviewTopics: Array.isArray(saved.reviewTopics) ? saved.reviewTopics : [],
       monochrome: Boolean(saved.monochrome), toolbar: saved.toolbar !== false,
       lastKind: saved.lastKind === 'underline' ? 'underline' : 'highlight',
       lastColor: PALETTE.some(([color]) => color === saved.lastColor) ? saved.lastColor : 'yellow',
