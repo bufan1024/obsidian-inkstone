@@ -80,6 +80,27 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.snapshot(self.vault), before)
         self.assertIn("无需修改", output)
 
+    def test_optional_star_hint_only_after_first_successful_install(self):
+        url = "https://github.com/bufan1024/obsidian-inkstone"
+        for scope in ({}, {"theme_only": True}, {"plugin_only": True}):
+            with self.subTest(scope=scope):
+                config = self.vault / (".obsidian-" + next(iter(scope), "full"))
+                config.mkdir()
+                (config / "appearance.json").write_text('{"cssTheme":"Other"}')
+                _, preview = self.run_install(config_dir=config.name, dry_run=True, **scope)
+                self.assertNotIn("Star", preview)
+                _, first = self.run_install(config_dir=config.name, **scope)
+                self.assertEqual(first.count("Star"), 1)
+                self.assertEqual(first.count(url), 1)
+                self.assertLess(first.index("安装完成"), first.index("Star"))
+                _, repeat = self.run_install(config_dir=config.name, **scope)
+                self.assertNotIn("Star", repeat)
+                # Repairing a preference or adding the other component is a rerun.
+                (config / "appearance.json").write_text('{"cssTheme":"Other"}')
+                changes, rerun = self.run_install(config_dir=config.name)
+                self.assertGreater(changes, 0)
+                self.assertNotIn("Star", rerun)
+
     def test_changed_files_backed_up_and_other_settings_preserved(self):
         self.run_install()
         old_css = b"old theme\n"
@@ -144,8 +165,9 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual((backups[0] / relative).read_bytes(), b"old runtime\n")
 
     def test_update_does_not_create_preference_files(self):
-        changes, _ = self.run_install(update=True)
+        changes, output = self.run_install(update=True)
         self.assertEqual(changes, 5)
+        self.assertNotIn("Star", output)
         self.assertFalse((self.config / "appearance.json").exists())
         self.assertFalse((self.config / "app.json").exists())
         self.assertFalse((self.config / "community-plugins.json").exists())
@@ -195,11 +217,12 @@ class InstallerTests(unittest.TestCase):
                 raise failure
             return replace(source, target)
 
-        errors = io.StringIO()
-        with mock.patch.object(install.os, "replace", side_effect=fail_plugin), contextlib.redirect_stderr(errors):
+        output, errors = io.StringIO(), io.StringIO()
+        with mock.patch.object(install.os, "replace", side_effect=fail_plugin), contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             with self.assertRaises(OSError) as caught:
                 install.install(self.vault)
 
+        self.assertNotIn("Star", output.getvalue() + errors.getvalue())
         self.assertIs(caught.exception, failure)
         self.assertTrue((self.config / "themes/Inkstone/theme.css").is_file())
         self.assertFalse(plugin.exists())

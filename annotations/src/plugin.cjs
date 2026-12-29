@@ -11,6 +11,10 @@ const PRESETS = {
 };
 const READING_PROPERTIES = ['--inkstone-line-height', '--inkstone-line-width'];
 
+const openRepository = () => {
+  window.open('https://github.com/bufan1024/obsidian-inkstone', '_blank', 'noopener,noreferrer');
+};
+
 class AnnotationModal extends Modal {
   constructor(plugin, capture, requestedKind) {
     super(plugin.app);
@@ -200,14 +204,19 @@ class AnnotationSettings extends PluginSettingTab {
         plugin.settings.readingLineHeight = ''; plugin.settings.readingLineWidth = '';
         plugin.applyReadingPreferences(); await plugin.saveData(plugin.settings); this.display();
       }));
+    new Setting(this.containerEl).setName(t('支持墨读'))
+      .setDesc(t('如果喜欢墨读，欢迎到 GitHub 给项目点个 Star。'))
+      .addButton(button => button.setButtonText(t('打开 GitHub 仓库')).onClick(openRepository));
   }
 }
 
 module.exports = class InkstoneAnnotations extends Plugin {
-  async onload() {
-    const t = (source, params) => this.t(source, params);
-    const saved = await this.loadData() || {};
+  async loadSettings() {
+    const data = await this.loadData();
+    const saved = data ?? {};
     this.settings = {
+      // Older installs have no welcome flag. Any existing settings count as seen.
+      welcomeSeen: saved.welcomeSeen ?? (data != null),
       excerptTemplate: typeof saved.excerptTemplate === 'string' ? saved.excerptTemplate : '',
       nativeHighlights: saved.nativeHighlights === true,
       rememberProgress: saved.rememberProgress === true,
@@ -220,6 +229,31 @@ module.exports = class InkstoneAnnotations extends Plugin {
       colorLabels: Object.fromEntries(PALETTE.map(([color]) => [color, this.cleanColorLabel(saved.colorLabels?.[color])])),
       readingLineWidth: ['32em', '36em', '40em', '48em'].includes(saved.readingLineWidth) ? saved.readingLineWidth : ''
     };
+  }
+  async onUserEnable() {
+    if (!this.active || this.settings.welcomeSeen) return;
+    this.settings.welcomeSeen = true;
+    // Do not repeat a prompt on a read-only vault, or after an unload.
+    try { await this.saveData(this.settings); } catch { return; }
+    if (!this.active) return;
+    const modal = new Modal(this.app);
+    modal.onOpen = () => {
+      this.modals.add(modal);
+      modal.titleEl.setText(this.t('欢迎使用墨读'));
+      modal.contentEl.createEl('p', {text: this.t('选中文字就能划线、写想法。如果喜欢墨读，欢迎到 GitHub 给项目点个 Star。')});
+      new Setting(modal.contentEl)
+        .addButton(button => button.setButtonText(this.t('开始阅读')).setCta().onClick(() => modal.close()))
+        .addButton(button => button.setButtonText(this.t('☆ 支持墨读')).onClick(() => {
+          modal.close();
+          openRepository();
+        }));
+    };
+    modal.onClose = () => { this.modals.delete(modal); modal.contentEl.empty(); };
+    modal.open();
+  }
+  async onload() {
+    const t = (source, params) => this.t(source, params);
+    await this.loadSettings();
     this.active = true;
     this.modals = new Set(); this.documents = new Set(); this.sections = new WeakMap();
     this.readingTargets = new WeakMap(); this.readingRefreshes = new WeakMap(); this.recordCache = new Map();

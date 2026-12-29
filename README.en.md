@@ -4,7 +4,7 @@
 
 A light Obsidian theme for long reading sessions, with an optional plugin for highlights, underlines, thoughts, and Markdown excerpts. Designed with Chinese text and e-ink reading in mind.
 
-**[Marketplace installation and updates (recommended)](#install-or-update)** · **[Theme listing](https://community.obsidian.md/themes/inkstone)** · **[Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations)** · **[Annotation guide](annotations/README.en.md)**
+**[Marketplace installation and updates (recommended)](#install-or-update)** · **[Theme listing](https://community.obsidian.md/themes/inkstone)** · **[Plugin listing](https://community.obsidian.md/plugins/inkstone-annotations)** · **[Annotation guide](annotations/README.en.md)** · **[☆ Star on GitHub](https://github.com/bufan1024/obsidian-inkstone)**
 
 Theme **1.5.0** is published on [GitHub Releases](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.5.0); check the [theme marketplace page](https://community.obsidian.md/themes/inkstone) for its sync and review status. Annotation plugin **1.2.0** is published in the [standalone distribution repository](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.2.0); check the plugin marketplace page for this version's synchronization and review status. Requires Obsidian **1.10.6 or later**. Choose Chinese (the default) or English in plugin settings, then restart the plugin to refresh command names. Install the theme and plugin separately from Obsidian's community directory; GitHub Releases and the install script are alternatives.
 

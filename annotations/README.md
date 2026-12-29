@@ -6,7 +6,9 @@
 
 标注直接保存在当前 Markdown 中，兼容旧版 Inkstone 标记。插件只使用本地 Obsidian API，不调用网络，不需要账户或其他插件；实时预览使用 Obsidian 自带的 CodeMirror，用户无需安装依赖。Inkstone 主题仍是纯 CSS，可独立使用。
 
-**[在 Obsidian 安装插件](https://community.obsidian.md/plugins/inkstone-annotations)** · **[安装配套主题](https://community.obsidian.md/themes/inkstone)**
+**[在 Obsidian 安装插件](https://community.obsidian.md/plugins/inkstone-annotations)** · **[安装配套主题](https://community.obsidian.md/themes/inkstone)** · **[☆ 在 GitHub 上支持墨读](https://github.com/bufan1024/obsidian-inkstone)**
+
+在没有插件设置的新库中首次手动启用时，点「开始阅读」或直接关闭欢迎提示即可。「支持墨读」只会打开 GitHub 项目页，是否点 Star 由你决定。插件设置底部也有这个入口。
 
 > 本页包含当前源码中的功能。上方链接的已发布版本可能缺少新命令。
 

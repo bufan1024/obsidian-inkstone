@@ -6,7 +6,7 @@
 
 Inkstone is a light Obsidian theme for long-form reading and comics. It provides high-contrast typography, cover shelves, work details, chapter links, continuous image reading, and responsive two-page layouts. The theme works without plugins or external resources and follows Obsidian's font settings. The optional Inkstone Annotations plugin adds highlights, underlines, footnote thoughts, and excerpt export.
 
-**[市场安装与更新（推荐）](#安装与更新)** · **[主题市场](https://community.obsidian.md/themes/inkstone)** · **[插件市场](https://community.obsidian.md/plugins/inkstone-annotations)** · **[标注使用说明](annotations/README.md)**
+**[市场安装与更新（推荐）](#安装与更新)** · **[主题市场](https://community.obsidian.md/themes/inkstone)** · **[插件市场](https://community.obsidian.md/plugins/inkstone-annotations)** · **[标注使用说明](annotations/README.md)** · **[☆ 在 GitHub 上支持墨读](https://github.com/bufan1024/obsidian-inkstone)**
 
 主题 **1.5.0** 已在 [GitHub Release](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.5.0) 发布，市场同步与审核状态以[主题市场页面](https://community.obsidian.md/themes/inkstone)为准。标注插件 **1.2.0** 已在[独立发行仓库](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.2.0)发布，新版本市场同步与审核状态以[插件市场页面](https://community.obsidian.md/plugins/inkstone-annotations)为准。白底、深灰正文，默认 1.75 倍行高、40em 行宽；字体和字号跟随 Obsidian「设置 → 外观」。只想阅读时，可以单独安装纯 CSS 主题。
 
