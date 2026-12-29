@@ -517,6 +517,14 @@ body.theme-light {
   height: auto;
 }
 
+/* Note-level presentation only. Keep properties and the file title editable. */
+@media screen {
+  .theme-light .markdown-preview-view.inkstone-focus > .markdown-preview-sizer > .mod-header .metadata-container,
+  .theme-light .markdown-preview-view.inkstone-focus > .markdown-preview-sizer:has(> .el-h1) > .mod-header .inline-title {
+    display: none;
+  }
+}
+
 /* Opt-in comic notes use their own width without changing prose preferences. */
 .theme-light :is(.markdown-preview-view, .markdown-source-view.mod-cm6).inkstone-comic {
   --file-line-width: var(--inkstone-comic-width);
