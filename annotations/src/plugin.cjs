@@ -32,7 +32,7 @@ class AnnotationModal extends Modal {
     this.plugin.modals.add(this);
     this.modalEl.addClass('inkstone-annotation-modal');
     this.contentEl.createEl('h2', { text: t(this.capture.annotation ? '编辑标注' : '标注与想法') });
-    this.contentEl.createEl('p', { cls: 'inkstone-dialog-description', text: t('选择一种标记，可附加想法。点击标记旁的脚注编号即可查看想法。') });
+    this.contentEl.createEl('p', { cls: 'inkstone-dialog-description', text: t(this.capture.multiParagraph ? '每段单独划线，可一次撤销。' : '选择一种标记，可附加想法。点击标记旁的脚注编号即可查看想法。') });
     const selected = this.capture.annotation?.text || this.capture.snapshot.slice(this.capture.from, this.capture.to);
     this.contentEl.createEl('blockquote', { cls: 'inkstone-selection-preview', text: Array.from(selected).slice(0, 200).join('') + (Array.from(selected).length > 200 ? '…' : '') });
     const choices = this.contentEl.createDiv({ cls: 'inkstone-annotation-choices', attr: { 'aria-label': t('标注样式'), role: 'group' } });
@@ -47,7 +47,7 @@ class AnnotationModal extends Modal {
     for (const [color] of PALETTE) addChoice('highlight', color, this.plugin.annotationLabel({kind: 'highlight', color}));
     addChoice('underline', 'yellow', t('下划线'));
     this.refreshChoices();
-    new Setting(this.contentEl).setName(t('想法')).setDesc(t('可选，想法以脚注形式保存在当前笔记的文末。'))
+    if (!this.capture.multiParagraph) new Setting(this.contentEl).setName(t('想法')).setDesc(t('可选，想法以脚注形式保存在当前笔记的文末。'))
       .addTextArea(input => {
         input.setValue(this.note).setPlaceholder(t('写下你的想法…')).onChange(value => { this.note = value; });
         input.inputEl.setAttribute('aria-label', t('想法内容'));
@@ -66,7 +66,7 @@ class AnnotationModal extends Modal {
     this.saveButton.addEventListener('click', () => this.submit());
     this.contentEl.createEl('p', { cls: 'inkstone-dialog-hint', text: t('可在命令面板中使用「墨读：撤销上次标注」。编辑视图也可使用系统撤销。') });
     this.scope.register(['Mod'], 'Enter', event => { event.preventDefault(); void this.submit(); return false; });
-    if (this.focusNote) {
+    if (this.focusNote && this.noteInput) {
       this.focusFrame = this.contentEl.ownerDocument.defaultView.requestAnimationFrame(() => {
         this.focusFrame = null;
         if (this.plugin.modals.has(this) && this.noteInput.isConnected) this.noteInput.focus();
@@ -680,7 +680,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       try { capture = this.capture(); }
       catch (error) {
         const selection = doc.getSelection();
-        if (view.getMode() !== 'preview' || !/复杂格式|同一段|同一行|原生高亮为只读|含有 Markdown/.test(error.message) ||
+        if (view.getMode() !== 'preview' || !/复杂格式|同一段|同一行|跨段划线|原生高亮为只读|含有 Markdown/.test(error.message) ||
             !selection?.toString().trim() || !view.contentEl.contains(selection.anchorNode) || !view.contentEl.contains(selection.focusNode)) throw error;
         capture = { view, filePath: view.file.path, snapshot: view.getViewData(), reading: true, quoteOnly: selection.toString() };
       }
@@ -751,7 +751,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     }
     const underline = add(styles, '下划线', null, '下划线', () => this.commit(capture, { kind: 'underline' }));
     underline.classList.add('inkstone-toolbar-style', 'inkstone-toolbar-underline'); underline.setAttribute('aria-pressed', String(kind === 'underline'));
-    add(row, '写想法', 'message-square', this.settings.language === 'en' ? '想法' : '写想法', () => this.showSelectionIdea(capture, rect, copiedText));
+    if (!capture.multiParagraph) add(row, '写想法', 'message-square', this.settings.language === 'en' ? '想法' : '写想法', () => this.showSelectionIdea(capture, rect, copiedText));
     const more = add(row, '更多', 'ellipsis', '', (_event, anchor) => {
       const menu = new Menu();
       menu.addItem(item => item.setTitle(this.t('打开标注侧栏')).setIcon('list').onClick(() => this.showAnnotations()));
@@ -780,16 +780,21 @@ module.exports = class InkstoneAnnotations extends Plugin {
     this.assertEditableRange(snapshot, view.file.path, from, to);
     const annotation = this.recordsFor(snapshot, view.file.path).find(record => from >= record.contentFrom && to <= record.contentTo);
     if (!annotation || from !== to) validateSelection({ document: snapshot, from, to });
-    return { view, editor, filePath: view.file.path, snapshot, from, to, annotation, reading: false };
+    const multiParagraph = /[\r\n]/.test(snapshot.slice(from, to));
+    return { view, editor, filePath: view.file.path, snapshot, from, to, annotation, reading: false, multiParagraph };
   }
-  readingSection(view, paragraph) {
+  readingSectionInfo(view, paragraph, snapshot) {
     let element = paragraph;
     while (element && element !== view.contentEl && !this.sections.has(element)) element = element.parentElement;
     const mapped = this.sections.get(element);
     const info = mapped?.context.getSectionInfo(mapped.element);
     if (!mapped || mapped.context.sourcePath !== view.file.path || !info || info.lineStart !== info.lineEnd || !element.classList.contains('el-p')) throw new Error('此段含有复杂格式，请切换到编辑视图标注。');
-    const snapshot = view.getViewData();
     if (info.text !== snapshot) throw new Error('笔记正在更新，请重新选择文字后标注。');
+    return info;
+  }
+  readingSection(view, paragraph) {
+    const snapshot = view.getViewData();
+    const info = this.readingSectionInfo(view, paragraph, snapshot);
     const lines = snapshot.split('\n');
     const raw = lines[info.lineStart]?.replace(/\r$/, '');
     const projection = projectReadingParagraph(raw);
@@ -797,12 +802,38 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const lineOffset = lines.slice(0, info.lineStart).reduce((offset, line) => offset + line.length + 1, 0);
     return { snapshot, projection, lineOffset };
   }
+  captureReadingParagraphs(view, range, first) {
+    const invalid = new Error('跨段划线只支持用空行分开的普通段落。');
+    const last = range.endContainer.parentElement?.closest('p');
+    if (!last || first.closest('.markdown-embed') || first.firstChild !== range.startContainer || last.firstChild !== range.endContainer) throw invalid;
+    const snapshot = view.getViewData(), lines = snapshot.split('\n');
+    let start, end;
+    // Check each rendered sibling against its own source line, even for repeated sentences.
+    for (let el = first.parentElement; ; el = el.nextElementSibling) {
+      const p = el?.firstElementChild;
+      if (!p || p.tagName !== 'P' || el.childElementCount !== 1 || p.childNodes.length !== 1 || p.firstChild.nodeType !== 3) throw invalid;
+      const { lineStart } = this.readingSectionInfo(view, p, snapshot);
+      if (!Number.isInteger(lineStart) || lines[lineStart]?.replace(/\r$/, '') !== p.textContent) throw invalid;
+      if (end !== undefined && (lineStart <= end || lines.slice(end + 1, lineStart).some(line => line.trim()))) throw invalid;
+      start ??= lineStart;
+      end = lineStart;
+      if (p === last) break;
+    }
+    const offset = line => lines.slice(0, line).reduce((sum, value) => sum + value.length + 1, 0);
+    const from = offset(start) + range.startOffset, to = offset(end) + range.endOffset;
+    validateSelection({ document: snapshot, from, to });
+    return { view, editor: view.editor, filePath: view.file.path, snapshot, from, to, reading: true, multiParagraph: true };
+  }
   captureReading(view) {
     const doc = view.containerEl.ownerDocument;
     const selection = doc.getSelection();
     if (!selection || selection.isCollapsed || !view.contentEl.contains(selection.anchorNode) || !view.contentEl.contains(selection.focusNode)) throw new Error('请先选中笔记中的普通文字，再添加标注。');
     const range = selection.getRangeAt(0), paragraph = range.startContainer.parentElement?.closest('p');
-    if (!paragraph || !paragraph.contains(range.endContainer)) throw new Error('请只选择同一段中的普通文字。');
+    if (!paragraph) throw new Error('请只选择同一段中的普通文字。');
+    if (!paragraph.contains(range.endContainer)) {
+      if (selection.rangeCount > 1) throw new Error('请一次只选择一段文字。');
+      return this.captureReadingParagraphs(view, range, paragraph);
+    }
     const { snapshot, projection, lineOffset } = this.readingSection(view, paragraph);
     const walker = doc.createTreeWalker(paragraph, 4);
     let node, text = '', position = 0, from = null, to = null;
@@ -884,6 +915,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
   showSelectionIdea(capture, rect, text) {
     try {
       this.assertCurrent(capture);
+      if (capture.multiParagraph) throw new Error('写想法时请只选择一段文字。');
       const record = capture.annotation || { kind: 'underline', text, note: '' };
       this.showAnnotationPopover(capture, record, rect, { startComposer: true });
     } catch (error) { new Notice(this.t(error.message)); }
