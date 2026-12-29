@@ -116,7 +116,7 @@ Click **「导出全部」 (Export all)**, choose **「更多 → 导出当前�
 
 The new file is created beside the original as `Original note-墨读摘录.md`, then `Original note-墨读摘录-2.md`, and so on if necessary. It opens automatically without overwriting the source or previous exports. An export is a snapshot, not a synchronized view. The sidebar follows the newly opened file; switch back to the original note to continue managing its annotations.
 
-Heading links use Obsidian's link API. **If a note repeats the same heading text, its links reach the first matching heading only.** The exported heading path still describes the annotation's actual section. The plugin does not insert block IDs into the source note to bypass this limitation.
+Heading links use Obsidian's link API. Repeated titles use a unique parent path where possible and otherwise link to the note. The exported heading path still describes the annotation's actual section. The plugin does not insert block IDs into the source note to bypass this limitation.
 
 ### Collect excerpts from notes or folders
 

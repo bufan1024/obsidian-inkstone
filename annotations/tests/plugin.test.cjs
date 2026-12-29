@@ -672,3 +672,20 @@ test('a later underline or unrelated cancel cannot erase a recoverable thought i
   await plugin.commit({...plugin.getAnnotationContext(),from:4,to:7},{kind:'underline'});
   assert.equal(plugin.sessionDrafts.get('host.md'),saved);
 });
+
+test('repeated headings link to unambiguous ancestors only', () => {
+  const text = '# 甲\n## 回顾\n正文\n# 乙\n## 回顾\n<u class="inkstone-underline">内容</u>';
+  const f=pluginFixture(text);
+  f.plugin.app.metadataCache={getFileCache:()=>({headings:[...text.matchAll(/^(#+) (.*)$/gm)].map(m=>({heading:m[2],level:m[1].length,position:{start:{offset:m.index}}}))})};
+  f.plugin.app.fileManager={generateMarkdownLink:(_file,_target,sub)=>'[[原文'+sub+']]'};
+  const result=f.plugin.excerptLines(f.view.file,text,'export.md','now').join('\n');
+  assert.match(result,/\[\[原文#乙#回顾\]\]/);
+});
+
+test('identical heading paths fall back to the note', () => {
+  const text = '# 回顾\n# 回顾\n<u class="inkstone-underline">内容</u>';
+  const f=pluginFixture(text);
+  f.plugin.app.metadataCache={getFileCache:()=>({headings:[0,5].map(offset=>({heading:'回顾',level:1,position:{start:{offset}}}))})};
+  f.plugin.app.fileManager={generateMarkdownLink:(_file,_target,sub)=>'[[原文'+sub+']]'};
+  assert.equal(f.plugin.sourceLinkFor(f.view.file,text,'export.md',f.plugin.getAnnotationContext().records[0]),'[[原文]]');
+});
