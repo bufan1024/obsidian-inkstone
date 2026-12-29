@@ -11,7 +11,7 @@
 | 组件 | 用途 | 安装 |
 | --- | --- | --- |
 | [Inkstone 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) | 用浅色版面读长文，给图表留出更多空间，展示漫画书架与双页 | [主题市场](https://community.obsidian.md/themes/inkstone) |
-| [Inkstone Annotations 1.4.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) | 划线、写想法、续读、跨篇回顾，从本地文件夹生成漫画章节和阅读目录 | [插件市场](https://community.obsidian.md/plugins/inkstone-annotations) |
+| [Inkstone Annotations 1.4.1](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) | 划线、写想法、续读、跨篇回顾，从本地文件夹生成漫画章节和阅读目录 | [插件市场](https://community.obsidian.md/plugins/inkstone-annotations) |
 
 两个组件都可独立使用，最低要求 **Obsidian 1.10.6**。主题是纯 CSS，只支持浅色。插件在本地处理笔记，标记和脚注保存在 Markdown 原文中。
 
@@ -33,7 +33,7 @@
 
 1. **主题**　在「设置 → 外观 → 主题 → 管理」搜索 **Inkstone**，点击「安装并使用」。选择浅色配色，在「设置 → 编辑器」开启「可读行宽」。
 2. **插件**　在「设置 → 第三方插件」按提示关闭受限模式，点击「浏览」，搜索 **Inkstone Annotations**，安装并启用。选中一段普通文字，试试「划线」或「写想法」。
-3. **找命令**　按 `Cmd+P` 或 `Ctrl+P`，搜索「墨读」。常用命令可以在「设置 → 快捷键」自行绑定。插件默认中文，切换到 English 后请重新启用插件以刷新命令名。
+3. **找命令**　按 `Cmd+P` 或 `Ctrl+P`，搜索「墨读」。常用命令可以在「设置 → 快捷键」自行绑定。插件默认中文。在插件设置中切换到 English 后，命令名称会立即更新。
 
 <details>
 <summary>首次启用时的欢迎提示</summary>
@@ -50,7 +50,7 @@
 
 ### GitHub、脚本与手动安装（备选）
 
-要直接安装本版，可下载 [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip)，内含主题 **1.7.0** 和插件 **1.4.0**。只需要插件时也可下载[插件发行文件](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0)。
+要直接安装本版，可下载 [Inkstone-Reading-Kit-1.7.0.zip](https://github.com/bufan1024/obsidian-inkstone/releases/download/1.7.0/Inkstone-Reading-Kit-1.7.0.zip)，内含主题 **1.7.0** 和插件 **1.4.0**。更新到插件 1.4.1 请单独下载[插件发行文件](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1)。
 
 <details>
 <summary>用 Python 3 安装或更新</summary>

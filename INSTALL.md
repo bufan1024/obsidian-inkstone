@@ -1,6 +1,6 @@
 # 安装与更新 Inkstone 墨读
 
-适用于 **Obsidian 1.10.6 或更新版本**。选择 [Inkstone 主题 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) 阅读长文、展示漫画，选择 [Inkstone Annotations 插件 1.4.0](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0) 划线、续读、回顾或生成漫画章节。两个组件可以独立安装。
+适用于 **Obsidian 1.10.6 或更新版本**。选择 [Inkstone 主题 1.7.0](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) 阅读长文、展示漫画，选择 [Inkstone Annotations 插件 1.4.1](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1) 划线、续读、回顾或生成漫画章节。两个组件可以独立安装。
 
 ## 在 Obsidian 市场安装与更新
 
@@ -24,7 +24,7 @@
 
 ### 1. 获取文件
 
-下载[已发布 Release](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) 中的主题与标注合集，文件名为 `Inkstone-Reading-Kit-1.7.0.zip`，包含主题 **1.7.0** 和插件 **1.4.0**。只更新插件也可从[独立插件 Release](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.0)获取三个运行文件，按下文手动更新。使用合集时，解压后进入其中含有 `scripts/` 的目录。
+下载[已发布 Release](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.7.0) 中的主题与标注合集，文件名为 `Inkstone-Reading-Kit-1.7.0.zip`，包含主题 **1.7.0** 和插件 **1.4.0**。只更新插件也可从[独立插件 Release](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.4.1)获取三个运行文件，按下文手动更新。使用合集时，解压后进入其中含有 `scripts/` 的目录。
 
 也可以克隆源码：
 
