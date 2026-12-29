@@ -616,6 +616,13 @@ const results = [];
       assert.equal(await toolbar.getByRole('button',{name:'划线样式',exact:true}).getAttribute('aria-expanded'),'true');
       const colors=await toolbar.locator('.inkstone-toolbar-dot').evaluateAll(dots=>dots.map(dot=>getComputedStyle(dot).backgroundColor));
       assert.equal(colors.length,4);assert.equal(new Set(colors).size,4);assert(colors.every(color=>!['rgb(255, 255, 255)','rgba(0, 0, 0, 0)'].includes(color)),JSON.stringify(colors));
+      const mono=await toolbar.locator('.inkstone-toolbar-dot').evaluateAll(dots=>{
+        const body=dots[0].ownerDocument.body;
+        body.classList.add('inkstone-annotations-monochrome');
+        try { return dots.map(dot=>getComputedStyle(dot).borderBottomStyle); }
+        finally { body.classList.remove('inkstone-annotations-monochrome'); }
+      });
+      assert.deepEqual(mono,['solid','double','dotted','dashed']);
       assert.equal(await toolbar.getByRole('button',{name:'绿色',exact:true}).getAttribute('aria-pressed'),'true');
       await toolbar.getByRole('button',{name:'蓝色',exact:true}).click();
       await page.waitForFunction(()=>app.workspace.getLeaf(false).view.getViewData().includes('inkstone-blue">留下值得回味的句子</mark>'));
