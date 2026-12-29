@@ -913,6 +913,21 @@ body.theme-light {
   }
 }
 
+@media screen {
+  /* A page can fit even in a horizontally split pane. Leave strips, captions
+   * and explicitly sized images alone. */
+  .theme-light .markdown-preview-view.inkstone-comic-fit:is(.inkstone-comic, .inkstone-comic-spread):not(.inkstone-comic-strip) {
+    container: inkstone-page / size;
+  }
+
+  .theme-light .markdown-preview-view.inkstone-comic-fit.inkstone-comic:not(.inkstone-comic-strip) > .markdown-preview-sizer > div > p > img:not([width], [height]),
+  .theme-light .markdown-preview-view.inkstone-comic-fit.inkstone-comic:not(.inkstone-comic-strip) > .markdown-preview-sizer > div > p > .image-embed img:not([width], [height]),
+  .theme-light .markdown-preview-view.inkstone-comic-fit.inkstone-comic-spread:not(.inkstone-comic-strip) .callout[data-callout="comic-spread"] > .callout-content > p img:not([width], [height]) {
+    max-height: max(1px, calc(100cqh - var(--inkstone-comic-page-gap)));
+    object-fit: contain;
+  }
+}
+
 /* At 600px the narrow pane uses 24px. Grow each margin gradually to the
  * existing window-based allowance so widening a split cannot shrink prose. */
 @container inkstone-note (width > 600px) {

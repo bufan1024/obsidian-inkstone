@@ -11,3 +11,7 @@
 | `inkstone-wide-tables` | 开启可读行宽后，让顶层宽表格使用更多横向空间，超宽内容仍可在表格内滚动。 |
 
 宽图和宽表的扩展宽度默认上限为 `64rem`，通过 CSS 变量 `--inkstone-wide-width` 调整。嵌套引用、列表和 Callout 中的内容保留自己的排版。
+
+## 漫画整页阅读
+
+把 `inkstone-comic-fit` 与 `inkstone-comic` 或 `inkstone-comic-spread` 组合使用。阅读视图会按当前窗格的可用高度等比缩小未指定尺寸的图片。明确指定宽度或高度的图片、无缝条漫和打印页面保留原有设置。
