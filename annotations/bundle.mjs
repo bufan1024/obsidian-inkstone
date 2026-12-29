@@ -11,6 +11,7 @@ const modules = {
   annotationChapters: 'chapters',
   annotationLinked: 'linked',
   annotationReview: 'review',
+  annotationLibrary: 'library',
   annotationExcerpts: 'excerpts',
   annotationI18n: 'i18n',
 };
