@@ -154,3 +154,16 @@ test('review mounts results in batches but exports all matches, including hidden
   assert.equal(f.created[0].body.match(/乙/g).length,103);
   assert.match(f.created[0].body,/\n---\n\nB.md/);
 });
+
+test('locating a review result prefers the live editor over a stale preview of the same note', async () => {
+  const f=setup();
+  const workspace=f.plugin.app.workspace;
+  const editor={view:{file:f.a,getMode:()=>'source',editor:{getValue:()=>f.notes.get(f.a)}}};
+  f.leaves.push({view:{file:f.a,getMode:()=>'preview',getViewData:()=> '旧内容'}},editor);
+  f.plugin.getAnnotationContext=()=>({filePath:f.a.path,snapshot:workspace.activeLeaf===editor?f.notes.get(f.a):'旧内容'});
+  f.plugin.reviewAnnotations([f.a]);
+  await f.modal.ready;
+  await f.ui.button('定位原文').events.click();
+  assert.equal(workspace.activeLeaf,editor);
+  assert.equal(f.reveals.length,1);
+});
