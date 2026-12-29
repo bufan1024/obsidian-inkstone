@@ -125,7 +125,7 @@ Run **Inkstone: Review across notes**, use **⋯** in the sidebar header or sele
 
 Each result shows its section when available. Choose **Show context** to read nearby text on the same line, then **Collapse**. The preview leaves filters and exported excerpts unchanged.
 
-In the example, a search for **桥** (bridge) with **With thoughts only** checked finds three passages in three travel journals. Choose **Go to source** or **Export collection**. The new file in the vault root includes all matches, even those beyond **Load more**.
+In the example, a search for **桥** (bridge) with **With thoughts only** checked finds three passages in three travel journals. Use **Select** to pick excerpts across notes, then copy them as Markdown or plain text, or export the selection. Loading more keeps your choices. Changing a filter or leaving selection mode clears them. Choose **Go to source** or **Export collection**. The new file in the vault root includes all matches, even those beyond **Load more**.
 
 ![A search for bridges across three journals, filtered to passages with thoughts](../preview-review.png)
 
