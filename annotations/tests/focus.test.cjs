@@ -54,7 +54,7 @@ function fixture(panes = 1) {
     active: true, app: { workspace }, registerEvent() {}, register: fn => { state.stop = fn; },
     currentView: () => view, t: key => key, addCommand(command) { state.toggle = command.callback; },
     turnPage: direction => calls.push(direction), showReadingChapters: () => calls.push('chapters'),
-    reading: { canResume: () => state.history, canReturn: () => state.history,
+    reading: { addChapterLinks() {}, canResume: () => state.history, canReturn: () => state.history,
       resumeCurrent: () => calls.push('resume'), returnToReading: () => calls.push('return') },
     previewReadingLayout: (view, panel, id, close) => {
       calls.push(id);
