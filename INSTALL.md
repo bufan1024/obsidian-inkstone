@@ -1,5 +1,7 @@
 # 安装与更新 Inkstone 墨读
 
+> 当前源码还包含专注阅读、进度恢复、筛选导出、跨笔记回顾和漫画编排。下列市场及已发布版本可能不包含这些功能。使用本地构建包时，关闭测试库后先执行安装预览。首次安装预览会列出主题、配色和可读行宽的变化。已有库使用 `--update` 保留原偏好。
+
 Inkstone 主题 **1.5.0** 已在 [GitHub Release](https://github.com/bufan1024/obsidian-inkstone/releases/tag/1.5.0) 发布，标注插件 **1.2.0** 已在[独立发行仓库](https://github.com/bufan1024/obsidian-inkstone-annotations/releases/tag/1.2.0)发布。主题是纯 CSS，可单独安装；标注、侧栏、摘录导出、快捷条和按屏翻页需要启用插件。最低 Obsidian 版本为 **1.10.6**。
 
 **社区目录历史状态（2026-10-22）：** 插件 **1.1.8** 自动审核已完成（**Completed**），[公开页面](https://community.obsidian.md/plugins/inkstone-annotations)显示 **Review Satisfactory / Health Excellent**，**Add to Obsidian** 已可用。打开页面 → 点击 **Add to Obsidian** → 在 Obsidian 中按提示安装并启用插件。下文的 GitHub 安装可作为备选。
@@ -141,7 +143,7 @@ python3 scripts/install.py --vault "/你的笔记库路径" --update --theme-onl
 - 「墨水屏显示」将四色变为灰底与不同线型；插件设置提供行高、行宽预设和快捷条开关。还可设置颜色显示别名，保存的 HTML 颜色类名与脚注不变。语言默认中文，可显式改为 English；关闭再启用插件后，命令名称刷新。
 - 「墨读：上一屏／下一屏」或状态栏 ↑／↓ 可按视口翻页，命令没有默认快捷键。
 
-阅读视图仍只支持原文为单个源代码行的简单段落。含链接、加粗等复杂 Markdown 时，请切换编辑视图选择普通文字。代码、公式、HTML 标签和属性、链接目标等选区受到保护。操作与撤销边界见[插件说明](annotations/README.md)，本机实际测试范围见[验证记录](VALIDATION.md)。窄屏和触控事件验证不代表已在手机原生应用或实体墨水屏上验证。
+阅读视图支持单个源代码行内简单链接和加粗旁的普通文字。跨格式选区请切换到编辑视图。代码、公式、HTML 标签和属性、链接目标等选区受到保护。操作与撤销边界见[插件说明](annotations/README.md)，本机实际测试范围见[验证记录](VALIDATION.md)。窄屏和触控事件验证不代表已在手机原生应用或实体墨水屏上验证。
 
 ## 恢复与卸载
 
