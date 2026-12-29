@@ -56,7 +56,10 @@ function fixture(panes = 1) {
     turnPage: direction => calls.push(direction), showReadingChapters: () => calls.push('chapters'),
     reading: { canResume: () => state.history, canReturn: () => state.history,
       resumeCurrent: () => calls.push('resume'), returnToReading: () => calls.push('return') },
-    applyReadingPreset: async id => calls.push(id),
+    previewReadingLayout: (view, panel, id, close) => {
+      calls.push(id);
+      return () => { close(); return true; };
+    },
   }, { prose: ['舒适长文', '36em', '1.9'] });
   const restored = () => {
     assert.deepEqual(pane.classList.all(), ['user-style']);
@@ -87,7 +90,7 @@ test('temporary focus exits through button, command or Esc; dialogs have priorit
 });
 
 test('only the active note menu offers focus and its controls allow consecutive page turns', () => {
-  const { Menu, view, events, controls, calls, state, restored } = fixture();
+  const { Menu, view, events, controls, calls, state, keys, restored } = fixture();
   const menu = new Menu();
   events['file-menu'](menu, view.file, 'file-explorer');
   events['file-menu'](menu, view.file, 'more-options', {});
@@ -114,6 +117,9 @@ test('only the active note menu offers focus and its controls allow consecutive 
   state.menu['返回阅读位置']();
   state.menu['舒适长文']();
   assert.deepEqual(calls.slice(4), ['resume', 'return', 'prose']);
+  assert.equal(actions.hidden, true);
+  keys.get('keydown')({key:'Escape'});
+  assert.equal(actions.hidden, false);
   controls['阅读'].click();
   assert.equal(actions.hidden, true);
   controls['退出专注'].click();

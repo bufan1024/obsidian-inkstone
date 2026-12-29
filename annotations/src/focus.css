@@ -32,9 +32,15 @@
   }
   .inkstone-reading-controls button:is(:hover, [aria-expanded=true]) { background: var(--background-modifier-hover); color: var(--text-normal); }
   .inkstone-reading-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  .inkstone-reading-controls .inkstone-layout-preview { align-items: center; min-width: 0; }
+  .inkstone-layout-preview small { flex-basis: 100%; color: var(--text-muted); text-align: end; }
+  .inkstone-reading-focus:has(.inkstone-layout-preview) > .view-content {
+    --file-line-width: var(--inkstone-preview-width);
+    --line-height-normal: var(--inkstone-preview-height);
+  }
 }
 @media (pointer: coarse) {
-  .inkstone-reading-controls button { min-height: 44px; min-width: 44px; }
+  .inkstone-reading-controls :is(button, select) { min-height: 44px; min-width: 44px; }
 }
 @media print {
   .inkstone-reading-controls { display: none; }

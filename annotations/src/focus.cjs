@@ -9,7 +9,13 @@ const messages = {
   '章节': 'Chapters',
   '从上次位置续读': 'Resume this note',
   '返回阅读位置': 'Return to previous position',
-  '应用排版到本库': 'Apply layout to this vault',
+  '试读排版': 'Preview layout',
+  '应用到本库': 'Apply to vault',
+  '此排版需要墨读浅色主题。': 'This layout requires the Inkstone light theme.',
+  '开启「可读行宽」后行宽生效。': 'Enable Readable line length to apply the width.',
+  '当前窗格比设定行宽窄。': 'The pane is narrower than the chosen width.',
+  '应用后开启灰阶': 'Enables grayscale on apply',
+  '跟随主题': 'Theme',
   '未能保存阅读排版。': 'Could not save the reading layout.',
   '退出专注': 'Exit focus',
 };
@@ -22,6 +28,7 @@ function registerFocus(plugin, presets) {
 
   function exitFocus() {
     if (!focus) return;
+    focus.cancelPreview();
     focus.view.containerEl.classList.remove('inkstone-reading-focus');
     focus.workspace?.classList.remove('inkstone-reading-workspace');
     focus.controls.ownerDocument.removeEventListener('keydown', onKey);
@@ -44,7 +51,9 @@ function registerFocus(plugin, presets) {
       return el;
     }
     const toggle = button(header, '阅读', () => expand(actions.hidden), 'inkstone-reading-toggle');
+    let closePreview;
     function expand(open) {
+      closePreview?.();
       actions.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
     }
@@ -61,15 +70,22 @@ function registerFocus(plugin, presets) {
       const add = (label, action) => menu.addItem(item => item.setTitle(t(label)).onClick(current(action)));
       if (plugin.reading.canReturn(view)) add('返回阅读位置', plugin.reading.returnToReading);
       if (plugin.reading.canResume(view)) add('从上次位置续读', plugin.reading.resumeCurrent);
-      menu.addItem(item => item.setTitle(t('应用排版到本库')).setIsLabel(true));
+      menu.addItem(item => item.setTitle(t('试读排版')).setIsLabel(true));
       for (const [id, [name]] of Object.entries(presets)) {
-        add(name, () => plugin.applyReadingPreset(id).catch(() => new Notice(t('未能保存阅读排版。'))));
+        add(name, () => {
+          actions.hidden = true;
+          closePreview = plugin.previewReadingLayout(view, controls, id, () => {
+            closePreview = null;
+            actions.hidden = false;
+          });
+          if (!closePreview) actions.hidden = false;
+        });
       }
       const rect = more.getBoundingClientRect();
       menu.showAtPosition({ x: rect.left, y: rect.bottom }, controls.ownerDocument);
     });
     more.setAttribute('aria-haspopup', 'menu');
-    return { controls, expand };
+    return { controls, expand, cancelPreview: () => closePreview?.() };
   }
 
   function onInput(event) {
@@ -95,7 +111,7 @@ function registerFocus(plugin, presets) {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
     const doc = focus?.controls.ownerDocument;
     if (!doc || doc.querySelector('.modal-container, .menu, .inkstone-selection-toolbar')) return;
-    exitFocus();
+    if (!focus.cancelPreview()) exitFocus();
   }
 
   plugin.addCommand({
