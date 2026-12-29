@@ -53,6 +53,7 @@ function registerChapters(plugin) {
     modal.open();
   }
 
+  plugin.showReadingChapters = chapters;
   plugin.addCommand({ id: 'reading-chapters', name: t('墨读：章节与标注分布'), callback: chapters });
 }
 
