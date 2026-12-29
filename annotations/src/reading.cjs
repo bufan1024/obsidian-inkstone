@@ -8,6 +8,7 @@ const messages = {
   '墨读：返回阅读位置': 'Inkstone: Return to previous position',
   '最近阅读': 'Recent reading',
   '续读 {percent}%': 'Resume at {percent}%',
+  '继续阅读 · {title} · 本文 {percent}%': 'Continue · {title} · {percent}% of this note',
   '从最近阅读移除 {path}': 'Remove {path} from recent reading',
   '请在墨读设置中开启「记住阅读进度」。': 'Enable “Remember reading progress” in Inkstone settings.',
   '滚动阅读或翻页后，进度会保存在这里。': 'Your progress appears here after scrolling or paging.',
@@ -233,28 +234,46 @@ function registerReading(plugin) {
     return found === line;
   }
 
+  function isBookIndex(sourcePath) {
+    const classes = metadataCache.getCache?.(sourcePath)?.frontmatter?.cssclasses;
+    return [].concat(classes || []).includes('inkstone-book-index');
+  }
+
+  function resumeButton(link, entry, title) {
+    const button = link.ownerDocument.createElement('button');
+    button.type = 'button';
+    button.className = 'inkstone-reading-resume';
+    button.textContent = title ? t('继续阅读 · {title} · 本文 {percent}%', { title, percent: Math.round(entry.ratio * 100) }) : label(entry);
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (find(entry.path) === entry) return run(() => resume(entry));
+    });
+    return button;
+  }
+
   function drawLinks(element, sourcePath) {
     if (!settings.rememberProgress || !settings.readingHistory.length) return;
-    const classes = metadataCache.getCache?.(sourcePath)?.frontmatter?.cssclasses;
-    const index = Array.isArray(classes) ? classes.includes('inkstone-book-index') : classes === 'inkstone-book-index';
+    const index = isBookIndex(sourcePath);
+    const latest = new Map();
     const selector = '.callout[data-callout="comic"] a.internal-link, .callout[data-callout="comic-chapters"] a.internal-link';
     for (const link of element.querySelectorAll(selector + (index ? ', li a.internal-link' : ''))) {
       const [target, ...sections] = (link.getAttribute('data-href') || '').split('#');
       if (!target || link.closest('.markdown-embed') || link.nextElementSibling?.classList.contains('inkstone-reading-resume')) continue;
       const file = metadataCache.getFirstLinkpathDest(target, sourcePath);
-      const path = file?.path;
-      const entry = find(path);
+      const entry = find(file?.path);
       if (!entry || !matchesSection(file, entry, sections)) continue;
-      const button = link.ownerDocument.createElement('button');
-      button.type = 'button';
-      button.className = 'inkstone-reading-resume';
-      button.textContent = label(entry);
-      button.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        void run(() => resume(find(path)));
-      });
-      link.after(button);
+      link.after(resumeButton(link, entry));
+      const list = link.closest('ol');
+      if (!list || !(index || list.closest('.callout[data-callout="comic-chapters"]'))) continue;
+      if (sections.length === 1 && metadataCache.getFileCache(file)?.headings?.filter(h => h.heading === sections[0]).length !== 1) continue;
+      const rank = settings.readingHistory.indexOf(entry);
+      if (!latest.has(list) || rank < latest.get(list).rank) latest.set(list, { link, entry, rank });
+    }
+    for (const [list, { link, entry }] of latest) {
+      if (!list.previousElementSibling?.classList.contains('inkstone-reading-resume')) {
+        list.before(resumeButton(link, entry, link.textContent.trim() || entry.path));
+      }
     }
   }
 

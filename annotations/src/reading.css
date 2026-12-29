@@ -11,6 +11,13 @@
     font: var(--font-ui-small) var(--font-interface);
     box-shadow: none;
   }
+  button.inkstone-reading-resume:has(+ ol) {
+    margin: 0 0 8px;
+    max-width: 100%;
+    padding: 6px 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 .inkstone-recent-reading .inkstone-recent-entry {
   display: grid;
