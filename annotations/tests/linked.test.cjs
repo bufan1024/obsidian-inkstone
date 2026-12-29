@@ -5,11 +5,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {appendExcerpts} = require('../src/linked.cjs');
+const {appendExcerpts, checkSource} = require('../src/linked.cjs');
 
 function fixture() {
   const file = {path:'摘录.md',extension:'md'};
-  const source = {path:'阅读/原文.md',extension:'md'};
+  const source = {path:'阅读/原文.md',extension:'md',stat:{mtime:1}};
   const context = {file:source,filePath:source.path,snapshot:'摘录原文'};
   const target = {file,path:file.path,snapshot:'前文\r\n保留\r\n'};
   const notes = new Map([[source,context.snapshot],[file,target.snapshot]]);
@@ -53,6 +53,59 @@ test('a stale sidebar capture cannot append if it changed while waiting for the 
   plugin.assertCurrent = () => { if (++checks > 1) throw new Error('原文已变'); };
   await assert.rejects(appendExcerpts(plugin,context,target,'新摘录',()=>true), /原文已变/);
   assert.equal(notes.get(target.file),target.snapshot);
+});
+
+test('append checks every target pane, including a second editor and reading view', async () => {
+  for (const mode of ['source','preview']) {
+    const {plugin,context,target,notes,views} = fixture();
+    const file = target.file;
+    views.push({view:{file,getMode:()=>'source',editor:{getValue:()=>target.snapshot}}});
+    views.push({view:{file,getMode:()=>mode,getViewData:()=>'不同步的预览',editor:{getValue:()=>'未保存'}}});
+    await assert.rejects(appendExcerpts(plugin,context,target,'摘录',()=>true), /目标笔记已变化/);
+    assert.equal(notes.get(file),target.snapshot);
+  }
+  const {plugin,context,target,notes,views} = fixture();
+  const file = target.file;
+  views.push({view:{file,getMode:()=>'source',editor:{getValue:()=>target.snapshot}}});
+  views.push({view:{file,getMode:()=>'preview',getViewData:()=>target.snapshot}});
+  await appendExcerpts(plugin,context,target,'摘录',()=>true);
+  assert.equal(notes.get(file),target.snapshot + '\r\n摘录');
+});
+
+test('review uses the live editor ahead of preview but refuses conflicting editors', async () => {
+  const {plugin,context,views} = fixture();
+  const file = context.file;
+  views.push({view:{file,getMode:()=>'preview',getViewData:()=>'还未更新的阅读视图'}});
+  views.push({view:{file,getMode:()=>'source',editor:{getValue:()=>context.snapshot}}});
+  await checkSource(plugin,context);
+  views.push({view:{file,getMode:()=>'source',editor:{getValue:()=>'另一个版本'}}});
+  await assert.rejects(checkSource(plugin,context),/来源笔记已变化/);
+});
+
+test('review rejects a changed source during either a cached read or the atomic append wait', async () => {
+  for (const phase of ['read','process']) for (const edit of ['disk','editor']) {
+    const {plugin,context,target,notes,views,vault} = fixture();
+    const file = context.file;
+    const change = () => {
+      if (edit === 'disk') {
+        notes.set(file,'同步后的内容');
+        file.stat.mtime++;
+      } else {
+        views.push({view:{file,getMode:()=>'source',editor:{getValue:()=>'另一窗格的修改'}}});
+      }
+    };
+    if (phase === 'read') {
+      vault.cachedRead = async () => { change(); return context.snapshot; };
+      await assert.rejects(checkSource(plugin,context),/来源笔记已变化/);
+    } else {
+      vault.process = async (targetFile,editTarget) => {
+        change();
+        notes.set(targetFile,editTarget(notes.get(targetFile)));
+      };
+      await assert.rejects(appendExcerpts(plugin,context,target,'旧摘录',()=>true),/来源笔记已变化/);
+    }
+    assert.equal(notes.get(target.file),target.snapshot);
+  }
 });
 
 test('new linked notes and appends require confirmation, render source metadata, and never overwrite the source', async () => {

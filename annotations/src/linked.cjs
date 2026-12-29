@@ -14,10 +14,19 @@ const messages = {
   '已追加到 {path}。': 'Appended to {path}.',
 };
 
+function openViews(plugin, file) {
+  return plugin.app.workspace.getLeavesOfType('markdown').map(leaf => leaf.view)
+    .filter(view => view.file === file && typeof view.getMode === 'function');
+}
+
+function viewText(view) {
+  return view.getMode() === 'preview' ? view.getViewData() : view.editor.getValue();
+}
+
 function openText(plugin, file) {
-  const views = plugin.app.workspace.getLeavesOfType('markdown').map(leaf => leaf.view).filter(view => view.file === file);
+  const views = openViews(plugin, file);
   const view = views.find(item => item.getMode() !== 'preview') || views[0];
-  if (view) return view.getMode() === 'preview' ? view.getViewData() : view.editor.getValue();
+  if (view) return viewText(view);
 }
 
 async function snapshotFor(plugin, file) {
@@ -28,12 +37,25 @@ function checkFile(plugin, file, path, error) {
   if (!plugin.active || !file || file.path !== path || plugin.app.vault.getAbstractFileByPath(path) !== file) throw new Error(error);
 }
 
+function checkReviewSource(plugin, context, mtime) {
+  const stale = '来源笔记已变化，请重新回顾。';
+  checkFile(plugin, context.file, context.filePath, stale);
+  const views = openViews(plugin, context.file);
+  // An editor can legitimately be ahead of its rendered preview. Never pick
+  // one of two conflicting editors as the source for a reviewed excerpt.
+  const editors = views.filter(view => view.getMode() !== 'preview');
+  if (context.file.stat?.mtime !== mtime ||
+      (editors.length ? editors : views).some(view => viewText(view) !== context.snapshot)) throw new Error(stale);
+}
+
 async function checkSource(plugin, context) {
   if (context.view) return plugin.assertCurrent(context);
   const stale = '来源笔记已变化，请重新回顾。';
   checkFile(plugin, context.file, context.filePath, stale);
+  const mtime = context.file.stat?.mtime;
   if (await snapshotFor(plugin, context.file) !== context.snapshot) throw new Error(stale);
-  checkFile(plugin, context.file, context.filePath, stale);
+  checkReviewSource(plugin, context, mtime);
+  return mtime;
 }
 
 function appendText(current, markdown) {
@@ -43,7 +65,7 @@ function appendText(current, markdown) {
 }
 
 async function appendExcerpts(plugin, context, target, markdown, isOpen) {
-  await checkSource(plugin, context);
+  const sourceMtime = await checkSource(plugin, context);
   const { file, path, snapshot } = target;
   const stale = '目标笔记已变化，请重新选择。';
   checkFile(plugin, file, path, stale);
@@ -52,9 +74,9 @@ async function appendExcerpts(plugin, context, target, markdown, isOpen) {
     if (!isOpen()) throw new Error(stale);
     checkFile(plugin, file, path, stale);
     // Never overwrite a newer on-disk version or an editor's unsaved changes.
-    if (current !== snapshot || (openText(plugin, file) ?? current) !== current) throw new Error(stale);
+    if (current !== snapshot || openViews(plugin, file).some(view => viewText(view) !== current)) throw new Error(stale);
     if (context.view) plugin.assertCurrent(context);
-    else checkFile(plugin, context.file, context.filePath, '来源笔记已变化，请重新回顾。');
+    else checkReviewSource(plugin, context, sourceMtime);
     return appendText(current, markdown);
   });
 }
