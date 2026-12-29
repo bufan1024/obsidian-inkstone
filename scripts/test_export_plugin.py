@@ -28,7 +28,8 @@ class PluginExportTests(unittest.TestCase):
             target = self.source / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(PROJECT / relative, target)
-        for relative in (".qa/private.md", ".git/config", "annotations/data.json", "personal-note.md"):
+        for relative in (".qa/private.md", ".git/config", "annotations/data.json", "personal-note.md",
+                         "assets/en/personal-note.png", "annotations/assets/en/personal-note.gif"):
             target = self.source / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("Must never be exported", encoding="utf-8")
@@ -123,8 +124,18 @@ class PluginExportTests(unittest.TestCase):
         self.assertFalse("The plugin is not yet confirmed as listed" in english, "The exporter must not add its own English market status")
         self.assertFalse("当前尚未确认上架" in chinese, "The exporter must not add its own Chinese market status")
         for name, text in (("README.md", english), ("README.zh-CN.md", chinese)):
+            is_english = name == "README.md"
+            example = "examples/annotating-a-note.md" if is_english else "examples/划线与备注示例.md"
+            self.assertIn(f"]({example})", text)
+            self.assertEqual((self.output / example).read_bytes(), (self.source / "annotations" / example).read_bytes())
+            for kind in ("highlights", "toolbar", "sidebar", "review"):
+                image = ("assets/en/" if is_english else "assets/") + f"mobile-{kind}.png"
+                self.assertIn(f"]({image})", text)
+                self.assertEqual((self.output / image).read_bytes(), (self.source / "annotations" / image).read_bytes())
             for image in ("assets/annotate.gif", "assets/review-export.gif", "preview-review.png",
                           "preview-paragraphs.png", "preview-reading-focus.png", "preview-layout.png"):
+                if is_english:
+                    image = f"assets/en/{Path(image).name}"
                 self.assertEqual(text.count(f"]({image})"), 1, (name, image))
                 self.assertEqual((self.output / image).read_bytes(), (self.source / image).read_bytes())
             self.assertIn("node build.mjs", text)
@@ -161,7 +172,7 @@ class PluginExportTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js is needed to verify independent builds")
     def test_detached_build_reproduces_runtime_and_runs_its_own_tests(self):
         # Build the expected bytes with the original monorepo entry point in a fixture.
-        for relative in ("annotations/build.mjs", "theme.css", "examples/划线与备注示例.md"):
+        for relative in ("annotations/build.mjs", "theme.css", "examples/划线与备注示例.md", "examples/annotating-a-note.md"):
             target = self.source / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(PROJECT / relative, target)

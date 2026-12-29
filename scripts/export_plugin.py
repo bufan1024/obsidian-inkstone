@@ -30,10 +30,13 @@ COPY_FILES = {
         "main.js", "styles.css", "manifest.json", "LICENSE",
         "assets/mobile-highlights.png", "assets/mobile-toolbar.png",
         "assets/mobile-sidebar.png", "assets/mobile-review.png",
+        "assets/en/mobile-highlights.png", "assets/en/mobile-toolbar.png",
+        "assets/en/mobile-sidebar.png", "assets/en/mobile-review.png",
         "src/core.cjs", "src/editor.cjs", "src/views.cjs", "src/annotation-menu.cjs",
         "src/i18n.cjs", "src/excerpts.cjs", "src/plugin.cjs", "src/markings.css", "src/ui.css",
         "tests/core.test.cjs", "tests/editor.test.cjs", "tests/views.test.cjs",
         "tests/i18n.test.cjs", "tests/excerpts.test.cjs", "tests/plugin.test.cjs", "tests/lifecycle.test.cjs", "examples/划线与备注示例.md",
+        "examples/annotating-a-note.md",
     )},
     "preview-review.png": "preview-review.png",
     "preview-paragraphs.png": "preview-paragraphs.png",
@@ -41,6 +44,10 @@ COPY_FILES = {
     "preview-layout.png": "preview-layout.png",
     "assets/annotate.gif": "assets/annotate.gif",
     "assets/review-export.gif": "assets/review-export.gif",
+    **{f"assets/en/{name}": f"assets/en/{name}" for name in (
+        "annotate.gif", "review-export.gif", "preview-review.png",
+        "preview-paragraphs.png", "preview-reading-focus.png", "preview-layout.png",
+    )},
 }
 README_FILES = {"README.md": "annotations/README.en.md", "README.zh-CN.md": "annotations/README.md"}
 SOURCE_FILES = tuple(COPY_FILES.values()) + tuple(README_FILES.values())
