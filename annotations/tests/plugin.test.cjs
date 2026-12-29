@@ -822,3 +822,21 @@ test('native-only and mixed reading paragraphs navigate in source order without 
     assert.deepEqual(notices,[]);
   }
 });
+
+test('Escape consumes only the top toolbar before it can exit focus mode and respects IME composition', () => {
+  const f=pluginFixture(), events={}, doc=f.node.ownerDocument;
+  f.plugin.documents.delete(doc);
+  f.plugin.registerDomEvent=(_doc,name,callback)=>{events[name]=callback;};
+  f.plugin.bindDocument(doc);
+  f.plugin.toolbars.set(doc,{remove(){}});
+  const event={key:'Escape',target:{},isComposing:true,preventDefault(){this.defaultPrevented=true;}};
+  events.keydown(event);
+  assert.equal(f.plugin.toolbars.size,1);
+  event.isComposing=false;
+  events.keydown(event);
+  assert.equal(event.defaultPrevented,true);
+  assert.equal(f.plugin.toolbars.size,0);
+  event.defaultPrevented=false;
+  events.keydown(event);
+  assert.equal(event.defaultPrevented,false);
+});
