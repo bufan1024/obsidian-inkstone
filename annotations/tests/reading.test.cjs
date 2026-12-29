@@ -423,3 +423,29 @@ test('the book shortcut carries its list into the resumed chapter, including sam
   assert.deepEqual(f.opened, [['book#B', f.index.path]]);
   assert.deepEqual(Object.keys(f.menu()), ['上一章 · 上卷', '返回目录']);
 });
+
+test('an explicit chapter jump in a shared note updates the book menu and returning restores it', async () => {
+  const f = chapterFixture(true);
+  f.links[0].target = 'book#A';
+  f.links[1].target = 'book#B';
+  f.follow(f.links[0]);
+  f.controller.jumpToChapter(f.view, 4, .7);
+  assert.deepEqual(Object.keys(f.menu()), ['上一章 · 上卷', '返回目录']);
+  await f.controller.returnToReading();
+  assert.deepEqual(Object.keys(f.menu()), ['返回目录', '下一章 · 下卷']);
+  assert.deepEqual(f.saves, []);
+});
+
+test('ambiguous headings or an old visible section never replace the explicitly chosen chapter', () => {
+  const f = chapterFixture();
+  f.links[0].target = 'book#A';
+  f.links[1].target = 'book#B';
+  f.follow(f.links[1]);
+  assert.equal(f.controller.currentLine(f.view), 2);
+  assert.deepEqual(Object.keys(f.menu()), ['上一章 · 上卷', '返回目录']);
+  f.controller.jumpToChapter(f.view, 3, .5);
+  assert.deepEqual(Object.keys(f.menu()), ['上一章 · 上卷', '返回目录']);
+  f.metadataCache.getFileCache = () => ({headings: [heading('A', 0), heading('A', 2), heading('B', 4)]});
+  f.controller.jumpToChapter(f.view, 2, .3);
+  assert.deepEqual(Object.keys(f.menu()), ['上一章 · 上卷', '返回目录']);
+});
