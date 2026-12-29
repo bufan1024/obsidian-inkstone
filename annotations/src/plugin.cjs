@@ -502,11 +502,15 @@ module.exports = class InkstoneAnnotations extends Plugin {
   hideToolbars() {
     for (const [doc, toolbar] of this.toolbars) {
       const draft = this.active && toolbar.inkstoneGetDraft?.();
-      const filePath = this.toolbarStates?.get(doc)?.capture.filePath;
+      const capture = this.toolbarStates?.get(doc)?.capture;
+      const filePath = capture?.filePath;
       if (draft && filePath) {
         this.sessionDrafts ||= new Map();
         this.sessionDrafts.delete(filePath);
-        this.sessionDrafts.set(filePath, { note: draft.note, quote: draft.quote, kind: draft.kind, color: draft.color });
+        const archived = { note: draft.note, quote: draft.quote, kind: draft.kind, color: draft.color };
+        this.sessionDrafts.set(filePath, archived);
+        this.draftsByCapture ||= new WeakMap();
+        this.draftsByCapture.set(capture, archived);
         while (this.sessionDrafts.size > 10) this.sessionDrafts.delete(this.sessionDrafts.keys().next().value);
       }
       toolbar.inkstoneDispose?.(); toolbar.remove();
@@ -519,13 +523,19 @@ module.exports = class InkstoneAnnotations extends Plugin {
     if (!capture) return false;
     try { this.assertCurrent(capture); return true; } catch { return false; }
   }
-  forgetDraft(capture, savedNote) {
+  forgetDraft(capture, savedNote, previous) {
     const draft = this.sessionDrafts?.get(capture?.filePath);
     if (!draft) return;
-    // A different edit in the same file must not consume a recoverable draft.
-    const quote = capture.annotation?.text ?? capture.snapshot?.slice(capture.from, capture.to);
-    if (draft.quote !== quote) return;
-    if (savedNote === undefined || (draft.copied && draft.note.trim() === savedNote.trim())) {
+    // A transaction can synchronously dismiss its own composer. Discard
+    // that temporary archive only after success, preserving an earlier draft.
+    if (this.draftsByCapture?.get(capture) === draft) {
+      this.sessionDrafts.delete(capture.filePath);
+      if (previous && draft !== previous) this.sessionDrafts.set(capture.filePath, previous);
+    }
+    const remaining = this.sessionDrafts.get(capture.filePath);
+    if (!savedNote || !remaining?.copied) return;
+    const quote = capture.annotation?.text ?? capture.snapshot.slice(capture.from, capture.to);
+    if (remaining.quote === quote && remaining.note.trim() === savedNote.trim()) {
       this.sessionDrafts.delete(capture.filePath);
     }
   }
@@ -888,9 +898,11 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const plan = capture.annotation
       ? buildEditAnnotationPlan({ document: capture.snapshot, from: capture.annotation.from, ...options })
       : buildAnnotationPlan({ document: capture.snapshot, from: capture.from, to: capture.to, ...options });
+    const previous = this.sessionDrafts?.get(capture.filePath);
     await this.applyPlan(capture, plan);
-    this.toolbars.get(capture.view.containerEl.ownerDocument)?.inkstoneDiscardDraft?.();
-    if (options.note) this.forgetDraft(capture, options.note);
+    const doc = capture.view.containerEl.ownerDocument;
+    if (this.toolbarStates.get(doc)?.capture === capture) this.toolbars.get(doc)?.inkstoneDiscardDraft?.();
+    this.forgetDraft(capture, options.note, previous);
     this.settings.lastKind = options.kind === 'highlight' ? 'highlight' : 'underline';
     if (options.color) this.settings.lastColor = options.color;
     this.hideToolbars(); await this.saveData(this.settings);

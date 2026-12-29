@@ -567,7 +567,9 @@ test('Escape outside a dirty composer discards its archived session draft', () =
   let discarded = false;
   menu.inkstoneGetDraft = () => discarded ? null : {note:'不要保留',quote:'宿主原文'};
   menu.inkstoneDiscardDraft = () => {discarded = true;};
-  fixture.plugin.sessionDrafts = new Map([['host.md',{note:'旧草稿',quote:'宿主原文'}]]);
+  fixture.plugin.hideToolbars();
+  assert.equal(fixture.plugin.sessionDrafts.get('host.md').note,'不要保留');
+  fixture.plugin.toolbars.set(doc,menu);
   const events = {};
   fixture.plugin.documents.delete(doc);
   fixture.plugin.registerDomEvent = (_doc,name,callback) => {events[name]=callback;};
@@ -839,4 +841,45 @@ test('Escape consumes only the top toolbar before it can exit focus mode and res
   event.defaultPrevented=false;
   events.keydown(event);
   assert.equal(event.defaultPrevented,false);
+});
+
+test('a synchronous editor-change during save must not archive the thought just saved', async () => {
+  const f=pluginFixture('一条观点');
+  const {plugin}=f;
+  const ui=f.openIdea();
+  const menu=plugin.toolbars.get(f.node.ownerDocument);
+  menu.inkstoneGetDraft=()=>({note:'刚保存',quote:'一条观点'});
+  plugin.applyPlan=async (capture,plan)=>{
+    f.setText(core.applyChanges(capture.snapshot,plan.changes));
+    plugin.hideToolbars();
+  };
+  plugin.saveData=async()=>{};
+  await ui.onSaveNote('刚保存',{kind:'underline'});
+  assert.equal(plugin.getAnnotationContext().records[0].note,'刚保存');
+  assert.equal(plugin.sessionDrafts?.size ?? 0,0);
+});
+
+test('a second thought with identical quoted text does not own the archived draft', () => {
+  const f=pluginFixture('同一句。同一句。');
+  f.plugin.sessionDrafts=new Map([['host.md',{quote:'同一句',note:'第一句的想法'}]]);
+  f.openIdea(4,7).onCancel();
+  assert.equal(f.plugin.sessionDrafts.get('host.md')?.note,'第一句的想法');
+});
+
+test('an editor-change during another save keeps an earlier draft until that exact copied note is saved', async () => {
+  const f=pluginFixture('甲乙'), {plugin}=f;
+  const ui=f.openIdea(1,2);
+  const earlier={quote:'甲',note:'保留的内容'};
+  plugin.sessionDrafts=new Map([['host.md',earlier]]);
+  plugin.toolbars.get(f.node.ownerDocument).inkstoneGetDraft=()=>({note:'新',quote:'乙'});
+  plugin.applyPlan=async (capture,plan)=>{
+    f.setText(core.applyChanges(capture.snapshot,plan.changes));
+    plugin.hideToolbars();
+  };
+  plugin.saveData=async()=>{};
+  await ui.onSaveNote('新',{kind:'underline'});
+  assert.equal(plugin.sessionDrafts.get('host.md'),earlier);
+  earlier.copied=true;
+  await plugin.commit({...plugin.getAnnotationContext(),from:0,to:1},{kind:'underline',note:'保留的内容'});
+  assert.equal(plugin.sessionDrafts.size,0);
 });
