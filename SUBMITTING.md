@@ -1,6 +1,6 @@
 # Inkstone releases and the Obsidian community directory
 
-[简体中文项目说明](README.md) · [English project guide](README.en.md)
+[简体中文项目说明](README.zh-CN.md) · [English project guide](README.en.md)
 
 The theme and plugin have separate GitHub releases and community listings. Both require Obsidian **1.10.6 or later**. Check the public listings for the version available through Obsidian and its review status.
 

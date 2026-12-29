@@ -1,6 +1,6 @@
-# Inkstone · 墨读
+# Inkstone
 
-[简体中文](README.md) · English
+English · [Simplified Chinese](README.zh-CN.md)
 
 Read long articles and comics in Obsidian. Mark a passage across paragraphs, add a thought in a footnote, and pick up where you left off. When you start writing, choose excerpts from several notes and bring them together in Markdown.
 
@@ -33,7 +33,7 @@ Open your target vault. Choose either or both components.
 
 1. **Theme** — Go to **Settings → Appearance → Themes → Manage**. Search for **Inkstone** and select **Install and use**. Choose the light color scheme and enable **Settings → Editor → Readable line length**.
 2. **Plugin** — Go to **Settings → Community plugins**. Turn off Restricted mode if prompted. Select **Browse**, search for **Inkstone Annotations**, then **Install → Enable**.
-3. **Language and commands** — The plugin defaults to Chinese. In plugin settings, choose **English** under **界面语言 / Interface language**, then disable and re-enable the plugin to refresh command names. Press `Cmd+P` or `Ctrl+P` and search for **Inkstone**. Assign your own shortcuts under **Settings → Hotkeys**.
+3. **Language and commands** — The plugin defaults to Chinese. In plugin settings, choose **English** under **Interface language**, then disable and re-enable the plugin to refresh command names. Press `Cmd+P` or `Ctrl+P` and search for **Inkstone**. Assign your own shortcuts under **Settings → Hotkeys**.
 
 <details>
 <summary>What you’ll see on first use</summary>
@@ -113,7 +113,7 @@ In plugin settings, **Apply a reading preset** offers Standard reading, Long-for
 | --- | --- |
 | ![Four highlight colors and an underline](assets/en/preview-highlights.png) | ![Solid, double, dotted, and dashed lines distinguish marks in grayscale](assets/en/preview-monochrome.png) |
 
-[Reading settings](assets/en/preview-reading-settings.png) · [Typography details](assets/en/preview-details.png) · [Sample note](examples/阅读与排版示例.md)
+[Reading settings](assets/en/preview-reading-settings.png) · [Typography details](assets/en/preview-details.png) · [Sample note in Chinese](examples/阅读与排版示例.md)
 
 <details>
 <summary>Customize the reading layout with CSS</summary>
@@ -202,7 +202,7 @@ Exports are snapshots. To customize the layout, keep `{location}`, `{quote}`, an
 
 ![Comic shelf with covers, descriptions, and chapter links](assets/en/preview-comics.png)
 
-The theme can display a hand-built shelf on its own. Copy the [shelf](examples/漫画书架示例.md), [work details](examples/漫画作品详情示例.md), [continuous reading](examples/漫画连续阅读示例.md), [two-page example](examples/漫画双页阅读示例.md), and the entire [comics image folder](examples/comics/) into the same folder in your vault. The downloadable comic samples are in Chinese. Open the shelf and click **开始阅读 →** (Start reading) beneath the first cover.
+The theme can display a hand-built shelf on its own. Copy the [shelf](examples/漫画书架示例.md), [work details](examples/漫画作品详情示例.md), [continuous reading](examples/漫画连续阅读示例.md), [two-page example](examples/漫画双页阅读示例.md), and the entire [comics image folder](examples/comics/) into the same folder in your vault. The downloadable comic samples are in Chinese. Open the shelf and follow the reading link beneath the first cover.
 
 ![A right-to-left spread with episode 01 on the right and episode 02 on the left](assets/en/preview-comic-spread.png)
 
