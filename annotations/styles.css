@@ -315,12 +315,14 @@ body.inkstone-annotations-monochrome {
 .inkstone-selection-toolbar .inkstone-toolbar-action:hover,
 .inkstone-selection-toolbar .inkstone-toolbar-action[aria-expanded="true"] { background: var(--background-modifier-hover); }
 .inkstone-selection-toolbar .inkstone-toolbar-action:focus-visible { outline: 2px solid var(--text-normal); outline-offset: -2px; }
-.inkstone-toolbar-icon { display: inline-flex; width: 16px; height: 16px; flex: 0 0 16px; }
+.inkstone-toolbar-icon { position: relative; display: inline-flex; width: 16px; height: 16px; flex: 0 0 16px; }
+.inkstone-toolbar-sample { position: absolute; inset: 100% 0 auto; height: 5px; border-radius: 1px; }
 .inkstone-toolbar-icon svg { width: 16px; height: 16px; stroke-width: 1.75px; }
 .inkstone-selection-toolbar .inkstone-toolbar-dropdown { padding-inline: 4px; min-width: 24px; }
-.inkstone-toolbar-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 2px; padding-top: 5px; margin-top: 4px; border-top: 1px solid var(--background-modifier-border); }
+.inkstone-toolbar-styles { display: flex; flex-wrap: wrap; gap: 2px; padding-top: 5px; margin-top: 4px; border-top: 1px solid var(--background-modifier-border); }
 .inkstone-selection-toolbar [hidden] { display: none !important; }
-.inkstone-selection-toolbar .inkstone-toolbar-style { min-width: 0; gap: 4px; padding-inline: 4px; border: 1px solid transparent; }
+.inkstone-selection-toolbar .inkstone-toolbar-style { flex: 1 1 auto; min-width: 0; max-width: 10em; gap: 4px; padding-inline: 4px; border: 1px solid transparent; }
+.inkstone-toolbar-style > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .inkstone-selection-toolbar .inkstone-toolbar-style[aria-pressed="true"] { border-color: var(--text-normal); }
 /* Color belongs to an inner swatch, beyond Obsidian's native button background. */
 .inkstone-selection-toolbar .inkstone-toolbar-dot { display: inline-block; width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; }
@@ -340,6 +342,10 @@ body.inkstone-annotations-monochrome .inkstone-selection-toolbar .inkstone-toolb
 }
 .inkstone-reading-navigation { display: flex; gap: 4px; }
 .inkstone-reading-navigation button { min-height: 24px; min-width: 30px; padding: 0 6px; background: transparent; box-shadow: none; }
+@media (max-width: 420px) {
+  .inkstone-toolbar-actions > .inkstone-toolbar-action > .inkstone-toolbar-icon:not(:only-child) { display: none; }
+  .inkstone-toolbar-actions > button > span:not(.inkstone-toolbar-icon) { overflow: hidden; text-overflow: ellipsis; }
+}
 @media (max-width: 600px) {
   .inkstone-selection-toolbar .inkstone-toolbar-action { padding-inline: 6px; }
   .inkstone-annotation-modal { max-height: calc(100dvh - 24px); overflow-y: auto; }

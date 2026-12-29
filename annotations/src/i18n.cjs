@@ -132,6 +132,7 @@ const ENGLISH = Object.freeze({
   '划线样式': 'Mark style',
   '操作未完成，请重新选择文字。': 'The action could not be completed. Select the text again.',
   '复制': 'Copy',
+  '复制为引用并附出处': 'Copy quote with source',
   '划线': 'Mark',
   '更多': 'More',
   '打开标注侧栏': 'Open annotation sidebar',

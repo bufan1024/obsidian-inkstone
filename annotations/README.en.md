@@ -154,7 +154,7 @@ The plugin stores up to 60 reading positions in the vault’s plugin `data.json`
 
 ## Toolbar, reading settings, and paging
 
-The toolbar offers **Copy**, **Mark**, **Write a thought** and **More**. Scroll or press `Esc` to dismiss it. If you turn off **Quick annotation toolbar**, the context menu and command palette remain available.
+The toolbar offers **Copy**, **Mark**, **Write a thought** and **More**. The mark icon previews the color or grayscale line style. For complex selections in reading view, **Copy quote with source** copies the text with a link to the note. Scroll or press `Esc` to dismiss the toolbar. If you turn off **Quick annotation toolbar**, the context menu and command palette remain available.
 
 Choose Simplified Chinese or English in plugin settings. The language is independent of Obsidian’s language. Re-enable the plugin after changing it to refresh command names. Existing hotkeys stay assigned. Use **Color meanings** for labels such as “Key idea” or “Check later.” These labels appear in menus, the sidebar and exports. The stored markup and colors stay unchanged. Clear a label to restore the default.
 
