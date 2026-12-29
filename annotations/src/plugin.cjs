@@ -510,8 +510,8 @@ module.exports = class InkstoneAnnotations extends Plugin {
       if (value) doc.body.style.setProperty(name, value, priority); else doc.body.style.removeProperty(name);
     }
   }
-  applyReadingPreferences() {
-    for (const doc of this.documents) {
+  applyReadingPreferences(documents = this.documents) {
+    for (const doc of documents) {
       this.restoreReadingProperties(doc);
       if (this.settings.readingLineHeight) doc.body.style.setProperty('--inkstone-line-height', this.settings.readingLineHeight);
       if (this.settings.readingLineWidth) doc.body.style.setProperty('--inkstone-line-width', this.settings.readingLineWidth);
@@ -525,6 +525,11 @@ module.exports = class InkstoneAnnotations extends Plugin {
       new Notice(t('此排版需要墨读浅色主题。'));
       return;
     }
+    const restorePosition = this.reading.beginLayoutPreview(view);
+    // Read the actual theme/snippet width without the saved vault override.
+    this.restoreReadingProperties(pane.ownerDocument);
+    const themeWidth = win.getComputedStyle(pane).getPropertyValue('--inkstone-line-width');
+    this.applyReadingPreferences([pane.ownerDocument]);
     const panel = controls.createDiv({cls: 'inkstone-layout-preview'});
     const select = (label, options) => {
       const input = panel.createEl('select', {cls: 'dropdown', attr: {'aria-label': t(label)}});
@@ -539,9 +544,8 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const hint = panel.createEl('small', {attr: {role: 'status'}});
     const original = pane.querySelector(view.getMode() === 'preview' ? '.markdown-preview-view' : '.markdown-source-view');
     const file = view.file;
-    const top = original?.scrollTop;
     const update = () => {
-      pane.style.setProperty('--inkstone-preview-width', width.value || (this.settings.readingLineWidth ? '40em' : 'var(--inkstone-line-width)'));
+      pane.style.setProperty('--inkstone-preview-width', width.value || themeWidth);
       pane.style.setProperty('--inkstone-preview-height', height.value);
       const narrow = original && original.clientWidth < parseFloat(width.value) * parseFloat(win.getComputedStyle(original).fontSize);
       const message = !original?.classList.contains('is-readable-line-width') ? '开启「可读行宽」后行宽生效。'
@@ -558,7 +562,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       pane.style.removeProperty('--inkstone-preview-height');
       panel.remove();
       onClose();
-      if (view.file === file && original?.isConnected) original.scrollTop = top;
+      restorePosition();
       return true;
     };
     scene.value = key;

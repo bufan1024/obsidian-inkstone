@@ -96,6 +96,28 @@ test('the chapter picker can inspect the visible line without moving or storing 
   assert.equal(saves.length, 0);
 });
 
+test('previewing a layout restores the right scroller and keeps trial pages out of history', () => {
+  for (const mode of ['preview', 'source']) {
+    const {controller, view, scroller, settings, scroll, tick} = fixture({rememberProgress:true});
+    view.getMode = () => mode;
+    view.editor = {getValue: view.getViewData};
+    scroller.isConnected = true;
+    view.contentEl.querySelector = selector => selector === (mode === 'preview' ? '.markdown-preview-view' : '.cm-scroller') ? scroller : null;
+    scroll();
+    const close = controller.beginLayoutPreview(view);
+    scroller.scrollTop = 600;
+    scroll();
+    tick();
+    close();
+    assert.equal(scroller.scrollTop,200);
+    assert.equal(settings.readingHistory[0].ratio,0.2);
+    scroller.scrollTop = 400;
+    scroll();
+    tick();
+    assert.equal(settings.readingHistory[0].ratio,0.4);
+  }
+});
+
 test('progress requires opt-in and manual scrolling; repeated movements are debounced', async () => {
   const { commands, controller, scroll, tick, scroller, listeners, saves, settings, timers } = fixture();
   scroll();
