@@ -8,7 +8,9 @@ Choose **简体中文** or **English** explicitly in the plugin settings. Chines
 
 Everything is processed locally through Obsidian APIs. No network calls, account, or other plugin is required. Live Preview uses CodeMirror bundled with Obsidian. Annotations are saved directly in Markdown and remain compatible with older Inkstone markup. The Inkstone theme is plain CSS and can be used separately.
 
-**[Install the plugin in Obsidian](https://community.obsidian.md/plugins/inkstone-annotations)** · **[Install the companion theme](https://community.obsidian.md/themes/inkstone)**
+**[Install the plugin in Obsidian](https://community.obsidian.md/plugins/inkstone-annotations)** · **[Install the companion theme](https://community.obsidian.md/themes/inkstone)** · **[☆ Star on GitHub](https://github.com/bufan1024/obsidian-inkstone)**
+
+On first manual enable in a vault without saved settings, choose **Start reading** to dismiss the welcome. **Support Inkstone** opens the project on GitHub. You can also find it at the bottom of Settings. Starring is optional and takes place on GitHub.
 
 > This guide includes features in the source build. Older releases may lack some commands.
 

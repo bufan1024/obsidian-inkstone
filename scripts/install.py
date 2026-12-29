@@ -206,6 +206,9 @@ def install(vault, config_dir=".obsidian", theme_only=False, dry_run=False, *, u
             print("{}已是最新，无需修改。".format(scope))
         return len(plan.changes)
 
+    first_install = not update and not any(
+        (plan.config / folder).exists() for folder in ("themes/Inkstone", "plugins/inkstone-annotations")
+    )
     backup = apply_plan(plan)
     if plan.changes:
         print("{}完成，已更新 {} 个文件：{}".format(action, len(plan.changes), plan.config))
@@ -219,6 +222,8 @@ def install(vault, config_dir=".obsidian", theme_only=False, dry_run=False, *, u
     if not theme_only:
         print("首次安装还需在「设置 → 第三方插件」手动关闭受限模式，并启用「Inkstone Annotations」。")
         print("脚本不会修改已启用的插件列表或受限模式，也不会改动笔记、插件 data.json 或其他文件。")
+    if first_install and plan.changes:
+        print("如果墨读对你有帮助，欢迎在 GitHub 点个 Star（可选） https://github.com/bufan1024/obsidian-inkstone")
     return len(plan.changes)
 
 
