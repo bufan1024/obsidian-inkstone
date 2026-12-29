@@ -199,6 +199,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
     annotationFocus.registerFocus(this);
     this.reading = annotationReading.registerReading(this);
     annotationChapters.registerChapters(this);
+    annotationViews.registerExcerptActions(this);
     this.registerView(annotationViews.VIEW_TYPE, leaf => new (annotationViews.createSidebarClass(this))(leaf));
     this.registerEditorExtension(annotationEditor.createEditorExtension(this));
     this.registerMarkdownPostProcessor((element, context) => this.processReadingSection(element, context));
@@ -928,11 +929,11 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const target = this.headingTargets(headings).get(section) || '';
     return this.app.fileManager.generateMarkdownLink(file, path, target, this.t('原文'));
   }
-  excerptLines(file, snapshot, path, generatedAt) {
+  excerptLines(file, snapshot, path, generatedAt, records = this.recordsFor(snapshot, file.path)) {
     const headings = this.headingsFor(file, snapshot);
     const targets = this.headingTargets(headings);
     const link = subpath => this.app.fileManager.generateMarkdownLink(file, path, subpath, this.t('原文'));
-    return annotationExcerpts.buildExcerptLines({ sourceName: file.basename, records: this.recordsFor(snapshot, file.path), generatedAt,
+    return annotationExcerpts.buildExcerptLines({ sourceName: file.basename, records, generatedAt,
       sourceLink: link(''), headings, linkForHeading: heading => link(targets.get(heading)),
       labelForRecord: record => this.annotationLabel(record), t: (source, params) => this.t(source, params) });
   }
@@ -941,16 +942,52 @@ module.exports = class InkstoneAnnotations extends Plugin {
     while (this.app.vault.getAbstractFileByPath(path)) path = `${base}-${sequence++}.md`;
     return path;
   }
-  async exportAnnotations() {
+  validateExcerptSelection(context, records) {
+    this.assertCurrent(context);
+    const current = new Set(context.records);
+    if (!records.length || records.some(item => !current.has(item))) throw new Error('标注已发生变化，请重新选择。');
+  }
+  async copyExcerpts(context, records, plainText = false) {
+    this.validateExcerptSelection(context, records);
+    const text = plainText
+      ? records.map(record => [record.text, record.note].filter(Boolean).join('\n')).join('\n\n')
+      : this.excerptLines(context.view.file, context.snapshot, '', new Date().toISOString(), records).join('\n');
+    await context.view.containerEl.ownerDocument.defaultView.navigator.clipboard.writeText(text);
+    new Notice(this.t('已复制到剪贴板。'));
+  }
+  async returnToSource() {
+    const { sourcePath, filters } = this.lastExport || {};
+    const file = sourcePath && this.app.vault.getAbstractFileByPath(sourcePath);
+    if (!file || file.extension !== 'md') throw new Error('未找到原笔记。');
+    const workspace = this.app.workspace;
+    const leaf = workspace.getLeavesOfType('markdown').find(item => item.view.file === file);
+    if (leaf) await workspace.revealLeaf(leaf);
+    else await workspace.getLeaf('tab').openFile(file);
+    if (leaf && leaf.view.file === file) workspace.setActiveLeaf(leaf, {focus:true});
+    const sidebar = workspace.getLeavesOfType(annotationViews.VIEW_TYPE)[0]?.view;
+    if (filters && sidebar && this.getAnnotationContext()?.filePath === sourcePath) {
+      sidebar.render();
+      sidebar.query = filters.query;
+      sidebar.filter = filters.filter;
+      sidebar.thoughtsOnly = filters.thoughtsOnly;
+      sidebar.render();
+      if (sidebar.listEl) sidebar.listEl.scrollTop = filters.scrollTop;
+    }
+  }
+  async exportAnnotations(context = this.getAnnotationContext(), records = context?.records) {
     try {
-      const context = this.getAnnotationContext();
       if (!context?.records.length) throw new Error('当前笔记还没有墨读标注。');
-      this.assertCurrent(context);
+      this.validateExcerptSelection(context, records);
       const file = context.view.file;
       const folder = file.parent?.path && file.parent.path !== '/' ? file.parent.path + '/' : '';
       const path = this.uniqueExcerptPath(`${folder}${file.basename}-墨读摘录`);
-      const lines = this.excerptLines(file, context.snapshot, path, new Date().toISOString());
+      const lines = this.excerptLines(file, context.snapshot, path, new Date().toISOString(), records);
+      const bar = this.app.workspace.getLeavesOfType(annotationViews.VIEW_TYPE)[0]?.view;
+      const filters = bar?.renderedFilePath === context.filePath ? {
+        query:bar.query, filter:bar.filter, thoughtsOnly:bar.thoughtsOnly, scrollTop:bar.listEl?.scrollTop || 0,
+      } : null;
       const exported = await this.app.vault.create(path, lines.join('\n'));
+      this.lastExport = { path, sourcePath:context.filePath, count:records.length, filters };
       await this.app.workspace.getLeaf('tab').openFile(exported);
     } catch (error) { new Notice(this.t(error.message)); }
   }

@@ -12,7 +12,7 @@ const modules = {
   annotationExcerpts: 'excerpts',
   annotationI18n: 'i18n',
 };
-const styles = ['markings', 'reading', 'focus', 'ui'];
+const styles = ['markings', 'reading', 'focus', 'ui', 'review'];
 const chunks = await Promise.all(Object.entries(modules).map(async ([name, file]) => {
   const source = await read(`./src/${file}.cjs`);
   return `const ${name} = (() => { const module = { exports: {} };\n${source}\nreturn module.exports; })();\n`;
