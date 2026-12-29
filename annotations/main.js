@@ -2322,8 +2322,14 @@ function registerReview(plugin) {
       try {
         await this.checkSource(context);
         this.close();
-        const leaf = app.workspace.getLeavesOfType('markdown').find(item => item.view.file === context.file) || app.workspace.getLeaf('tab');
+        const leaves = app.workspace.getLeavesOfType('markdown').filter(item =>
+          item.view.file === context.file && typeof item.view.getMode === 'function');
+        const leaf = leaves.find(item => item.view.getMode() !== 'preview') || leaves[0] || app.workspace.getLeaf('tab');
+        const before = app.workspace.activeLeaf;
         if (leaf.view.file !== context.file) await leaf.openFile(context.file);
+        else if (app.workspace.revealLeaf) await app.workspace.revealLeaf(leaf);
+        if (!plugin.active || leaf.view.file !== context.file ||
+            (app.workspace.activeLeaf !== before && app.workspace.activeLeaf !== leaf)) return;
         app.workspace.setActiveLeaf(leaf, {focus: true});
         const current = plugin.getAnnotationContext();
         if (current?.filePath !== context.filePath || current.snapshot !== context.snapshot) throw new Error('来源笔记已变化，请重新回顾。');
