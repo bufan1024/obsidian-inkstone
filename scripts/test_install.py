@@ -364,6 +364,9 @@ class InstallerTests(unittest.TestCase):
         changes, output = self.run_install(dry_run=True)
         self.assertEqual(changes, 7)
         self.assertIn("预览", output)
+        self.assertIn("cssTheme: Old → Inkstone", output)
+        self.assertIn("theme: 默认 → moonstone", output)
+        self.assertIn("readableLineLength: 默认 → True", output)
         self.assertEqual(self.snapshot(self.vault), before)
 
     def test_custom_config_and_theme_only(self):

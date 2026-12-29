@@ -194,6 +194,14 @@ def install(vault, config_dir=".obsidian", theme_only=False, dry_run=False, *, u
         print("{}预览（未写入任何文件）：{}".format(action, plan.config))
         for change in plan.changes:
             print("  {} {}".format("更新并备份" if change.previous is not None else "新增", change.relative))
+            if change.relative.as_posix() in ("appearance.json", "app.json"):
+                before = json.loads(change.previous.decode("utf-8-sig")) if change.previous else {}
+                after = json.loads(change.content)
+                for key in ("cssTheme", "theme", "readableLineLength"):
+                    if key in after and (before.get(key) != after[key] or type(before.get(key)) is not type(after[key])):
+                        print(f"    {key}: {before.get(key, '默认')} → {after[key]}")
+        if not update and not plugin_only:
+            print("仅复制文件并保留原有设置时，请加 --update。")
         if not plan.changes:
             print("{}已是最新，无需修改。".format(scope))
         return len(plan.changes)
@@ -220,7 +228,7 @@ def main(argv=None):
     parser.add_argument("--config-dir", default=".obsidian", help="配置文件夹名，默认 .obsidian")
     parser.add_argument("--update", action="store_true", help="只更新运行文件，保留主题、配色和行宽偏好")
     scope = parser.add_mutually_exclusive_group()
-    scope.add_argument("--theme-only", action="store_true", help="只处理主题；可与 --update 配合")
+    scope.add_argument("--theme-only", action="store_true", help="首次安装会选用墨读、浅色和可读行宽。加 --update 仅复制主题文件")
     scope.add_argument("--plugin-only", action="store_true", help="只处理插件的三个运行文件，不修改主题或阅读偏好；可与 --update 配合")
     parser.add_argument("--dry-run", action="store_true", help="校验并列出变更，不写入文件")
     args = parser.parse_args(argv)
