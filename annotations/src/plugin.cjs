@@ -388,7 +388,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       const selected = doc.getSelection();
       if (!selected || selected.isCollapsed || !view.contentEl.contains(selected.anchorNode) || !view.contentEl.contains(selected.focusNode)) return;
       let capture;
-      try { capture = this.captureReading(view); } catch (error) { new Notice(this.t(error.message)); return; }
+      try { capture = this.captureReading(view); } catch (error) { this.selectionError(error); return; }
       event.preventDefault(); event.stopPropagation(); this.hideToolbars();
       const menu = new Menu();
       menu.addItem(item => item.setTitle(this.t('墨读：标注与想法…')).setIcon('highlighter').onClick(() => this.openAnnotation(capture)));
@@ -620,16 +620,15 @@ module.exports = class InkstoneAnnotations extends Plugin {
     const range = selection.getRangeAt(0), paragraph = range.startContainer.parentElement?.closest('p');
     if (!paragraph || !paragraph.contains(range.endContainer)) throw new Error('请只选择同一段中的普通文字。');
     const { snapshot, projection, lineOffset } = this.readingSection(view, paragraph);
-    const nodes = [], walker = doc.createTreeWalker(paragraph, 4);
+    const walker = doc.createTreeWalker(paragraph, 4);
     let node, text = '', position = 0, from = null, to = null;
     while ((node = walker.nextNode())) {
       if (node.parentElement?.closest('sup.footnote-ref, .footnote-ref')) continue;
-      nodes.push(node);
       if (node === range.startContainer) from = position + range.startOffset;
       if (node === range.endContainer) to = position + range.endOffset;
       text += node.nodeValue; position += node.nodeValue.length;
     }
-    if (text !== projection.text || from === null || to === null || from >= to) throw new Error('此选区含有复杂格式，请切换到编辑视图标注。');
+    if (text !== projection.text || from === null || to === null || from >= to || projection.starts.slice(from, to).includes(-1)) throw new Error('此选区含有复杂格式，请切换到编辑视图标注。');
     const sourceFrom = lineOffset + projection.starts[from], sourceTo = lineOffset + projection.ends[to - 1];
     this.assertEditableRange(snapshot, view.file.path, sourceFrom, sourceTo);
     validateSelection({ document: snapshot, from: sourceFrom, to: sourceTo });
@@ -637,9 +636,35 @@ module.exports = class InkstoneAnnotations extends Plugin {
     return { view, editor: view.editor, filePath: view.file.path, snapshot, from: sourceFrom, to: sourceTo, annotation, reading: true };
   }
   capture() { const view = this.currentView(); return view.getMode() === 'preview' ? this.captureReading(view) : this.captureEditor(view.editor, view); }
+  selectionError(error) {
+    const text = this.t(error.message);
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!error.message.includes('复杂格式') || view?.getMode() !== 'preview' || !view.file) return new Notice(text);
+    const doc = view.containerEl.ownerDocument;
+    const capture = {view, filePath:view.file.path, snapshot:view.getViewData()};
+    const selection = doc.getSelection()?.toString();
+    const message = doc.createDocumentFragment();
+    message.append(doc.createTextNode(text));
+    const action = (label, run) => {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.textContent = this.t(label);
+      button.addEventListener('click', async () => {
+        try { this.assertCurrent(capture); await run(); notice.hide?.(); }
+        catch (failure) { new Notice(this.t(failure.message)); }
+      });
+      message.append(button);
+    };
+    action('切换到编辑视图', () => {
+      const state = view.leaf.getViewState();
+      return view.leaf.setViewState({...state, state:{...state.state,mode:'source'}});
+    });
+    if (selection) action('复制', () => this.copySelection(capture, selection, doc));
+    const notice = new Notice(message, 8000);
+  }
   openAnnotation(capture = null, kind) {
     try { this.hideToolbars(); new AnnotationModal(this, capture || this.capture(), kind).open(); }
-    catch (error) { new Notice(this.t(error.message)); }
+    catch (error) { this.selectionError(error); }
   }
   showAnnotationMenu(from, context = this.getAnnotationContext(), anchor, focusFirst = false) {
     try {
@@ -683,7 +708,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       const rect = selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
       const text = capture.annotation?.text || (capture.reading ? selection.toString() : capture.snapshot.slice(capture.from, capture.to));
       this.showSelectionIdea(capture, rect, text);
-    } catch (error) { new Notice(this.t(error.message)); }
+    } catch (error) { this.selectionError(error); }
   }
   showAnnotationPopover(capture, record, rect, { anchor, focusFirst = false, startComposer = false } = {}) {
     const doc = capture.view.containerEl.ownerDocument;
@@ -752,11 +777,11 @@ module.exports = class InkstoneAnnotations extends Plugin {
   }
   async quickUnderline(capture = null) {
     try { await this.commit(capture || this.capture(), { kind: 'underline' }); }
-    catch (error) { new Notice(this.t(error.message)); }
+    catch (error) { this.selectionError(error); }
   }
   async quickHighlight(color) {
     try { await this.commit(this.capture(), { kind: 'highlight', color }); }
-    catch (error) { new Notice(this.t(error.message)); }
+    catch (error) { this.selectionError(error); }
   }
   assertCurrent(capture) {
     if (!this.active) throw new Error('标注插件已关闭。');

@@ -685,3 +685,12 @@ test('read-only native highlights are opt-in and skip protected syntax and Inkst
     assert.throws(()=>buildRemoveAnnotationPlan({document:text,from:r.from}));
   }
 });
+
+test('formatting around plain text preserves source coordinates and cannot be partially overwritten', () => {
+  const raw = '在 **开头** *强调* [[书名|原书]] [资料](path.md) 之后';
+  const p = projectReadingParagraph(raw);
+  assert.equal(p.text,'在 开头 强调 原书 资料 之后');
+  assert.equal(raw.slice(p.starts.at(-2),p.ends.at(-1)), '之后');
+  assert.equal(p.starts[p.text.indexOf('原书')], -1);
+  assert.equal(p.starts[p.text.indexOf('开头')], -1);
+});
