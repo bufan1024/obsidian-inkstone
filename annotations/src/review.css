@@ -35,10 +35,12 @@
 .inkstone-review-filters, .inkstone-review-summary, .inkstone-review-filters label {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; font-size: var(--font-ui-small);
 }
-.inkstone-review-filters input[type="search"] { flex: 1 1 230px; min-width: 0; width: 100%; }
+.inkstone-review-filters[hidden] { display: none; }
+.inkstone-review-filters input:is([type="search"], [type="text"]) { flex: 1 1 230px; min-width: 0; width: 100%; }
 .inkstone-review-filters select { max-width: 100%; min-width: 0; }
 .inkstone-review-summary { margin: 12px 0; color: var(--text-muted); }
 .inkstone-review-summary span { flex: 1 1 auto; overflow-wrap: anywhere; }
+.inkstone-review-summary button.inkstone-review-topic { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
 .inkstone-review-summary button[hidden] { display: none; }
 .inkstone-review-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; }
 .inkstone-review-list[data-selecting="false"] .inkstone-review-pick { display: none; }

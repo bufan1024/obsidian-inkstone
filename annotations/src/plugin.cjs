@@ -223,6 +223,7 @@ module.exports = class InkstoneAnnotations extends Plugin {
       nativeHighlights: saved.nativeHighlights === true,
       rememberProgress: saved.rememberProgress === true,
       readingHistory: Array.isArray(saved.readingHistory) ? saved.readingHistory : [],
+      reviewTopics: Array.isArray(saved.reviewTopics) ? saved.reviewTopics : [],
       monochrome: Boolean(saved.monochrome), toolbar: saved.toolbar !== false,
       lastKind: saved.lastKind === 'underline' ? 'underline' : 'highlight',
       lastColor: PALETTE.some(([color]) => color === saved.lastColor) ? saved.lastColor : 'yellow',
