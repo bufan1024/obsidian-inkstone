@@ -82,6 +82,20 @@ function fixture(settings = {}) {
     scroller, view, file, text, workspace, metadataCache, tick, scroll, doc, getModal: () => modal };
 }
 
+test('the chapter picker can inspect the visible line without moving or storing progress', () => {
+  const { controller, view, scroller, settings, saves } = fixture();
+  view.getEphemeralState = () => ({ scroll: 5.2 });
+  assert.equal(controller.currentLine(view), 2);
+  scroller.querySelectorAll = () => [];
+  assert.equal(controller.currentLine(view), 5);
+  view.getEphemeralState = () => ({});
+  assert.equal(controller.currentLine(view), undefined);
+  assert.equal(scroller.scrollTop, 200);
+  assert.equal(controller.canReturn(view), false);
+  assert.equal(settings.readingHistory.length, 0);
+  assert.equal(saves.length, 0);
+});
+
 test('progress requires opt-in and manual scrolling; repeated movements are debounced', async () => {
   const { commands, controller, scroll, tick, scroller, listeners, saves, settings, timers } = fixture();
   scroll();
