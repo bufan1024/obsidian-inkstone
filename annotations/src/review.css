@@ -1,8 +1,7 @@
 /* Sidebar menus, export results and chapter groups. */
 .inkstone-annotation-sidebar-header { max-height: 70%; overflow-y: auto; }
-.inkstone-annotation-sidebar-toolbar .inkstone-export-matches:not(:empty) { flex-basis: 100%; }
-.inkstone-annotation-sidebar-toolbar .inkstone-export-matches:empty { display: none; }
-.inkstone-annotation-sidebar-toolbar .inkstone-export-matches button { width: 100%; }
+.inkstone-sidebar-export { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+.inkstone-annotation-sidebar .inkstone-sidebar-export button:first-child { flex-shrink: 1; min-width: 0; height: auto; white-space: normal; overflow-wrap: anywhere; }
 .inkstone-annotation-card-index { margin-inline-start: auto; }
 .inkstone-annotation-sidebar .inkstone-excerpt-actions {
   flex-shrink: 0; padding: 0; min-width: 30px; min-height: 30px; margin: 0;

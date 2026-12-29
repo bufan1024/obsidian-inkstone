@@ -160,7 +160,7 @@ Copy the [annotation example](examples/划线与备注示例.md) into your vault
 
 Run **Open annotation sidebar**. Search excerpts and thoughts, select **With thoughts only**, and filter by color. With 12 or more annotations across multiple sections, the sidebar groups them by heading.
 
-- **Export matches** saves only the filtered results. **Export all** includes every annotation in the current note, even those hidden by the filters.
+- **Export matches** saves only the filtered results. While filtering, choose **Export all** from the top **⋯** menu. It includes every annotation in the current note, even those hidden by the filters.
 - A new Markdown file beside the original includes source links, heading paths, and the snapshot time. File names get a number if needed. Use **Return to source note** in the sidebar to continue reading.
 - Enable **Show native highlights** to search, copy, locate, and export simple single-line `==highlights==` as read-only entries. Their Markdown stays intact.
 

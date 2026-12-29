@@ -49,7 +49,10 @@ const results = [];
       assert.equal(await bar.locator('article').count(),0);
       await bar.getByRole('button',{name:'清空筛选'}).click();
       assert.equal(await bar.locator('article').count(),3);
-      await search.fill('Alpha');await bar.getByRole('button',{name:'导出全部',exact:true}).click();
+      await search.fill('Alpha');
+      assert.equal(await bar.getByRole('button',{name:'导出筛选结果（1）'}).isEnabled(),true);
+      await bar.getByRole('button',{name:'复制摘录及更多操作'}).click();
+      await page.locator('.menu-item-title',{hasText:'导出全部（3）'}).click();
       await page.waitForFunction(expected=>{
         const view=app.plugins.plugins['inkstone-annotations'].currentView();
         return view.file?.path===expected&&view.getViewData().startsWith('# ');

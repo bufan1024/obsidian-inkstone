@@ -101,14 +101,14 @@ In Live Preview, move the cursor or selection inside a mark to see its HTML. Mov
 
 Run **Inkstone: Open annotation sidebar** or use **More → Open annotation sidebar** on the selection toolbar. The header shows the note, folder and number of matches out of the total. Notes with at least 12 marks across multiple recognized sections have collapsible heading groups. Searching expands matching sections.
 
-Search looks through quotations and thoughts, ignoring case and surrounding spaces. Combine it with the style filter and **With thoughts only** to require all selected conditions. Select **Without thoughts** to revisit marks without a comment, in this note or across notes. This clears **With thoughts only**. **Clear filters** resets the list. Switching notes also clears these filters. Use **Go to source** to revisit a passage and **Edit** or **Delete** to manage Inkstone marks.
+Search looks through quotations and thoughts, ignoring case and surrounding spaces. Combine it with the style filter and **With thoughts only** to require all selected conditions. Select **Without thoughts** to revisit marks without a comment, in this note or across notes. This clears **With thoughts only**. **Clear filters** resets the list. Switching notes also clears these filters. Use **Go to source** to revisit a passage and **Edit** to change a mark. To delete it, open **⋯** on that entry.
 
 Turn on **Show native highlights** to include simple single-line `==highlights==`. You can locate, search, copy and export them. Edit their markup in source mode.
 
 | What you want | Where to find it |
 | --- | --- |
 | Only the current matches | Choose **Export matches** and check the count on the button. |
-| Every annotation in this note | Choose **Export all**, **More → Export current note excerpts** or the corresponding command. |
+| Every annotation in this note | Choose **Export all** (in the top **⋯** menu when filtered), **More → Export current note excerpts** or the corresponding command. |
 | Markdown or plain text on the clipboard | Use **⋯** at the top for all matches, or **⋯** on one entry for that passage. |
 
 Exports create `Note name-墨读摘录.md` in the source folder and add a suffix such as `-2` for duplicate names. Each snapshot includes its source, generation time, excerpts, thoughts and recognized heading paths. When headings repeat, Inkstone tries a parent heading path and falls back to the note if the destination is still ambiguous. It leaves block IDs alone.

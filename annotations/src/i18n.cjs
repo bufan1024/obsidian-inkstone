@@ -154,7 +154,6 @@ const ENGLISH = Object.freeze({
   '笔记库根目录': 'Vault root',
   '选择一篇笔记': 'Select a note',
   '打开一篇 Markdown 笔记后查看标注。': 'Open a Markdown note to see its annotations.',
-  '导出当前笔记的全部 {total} 条标注，包含当前搜索或筛选未显示的标注。': 'Export all {total} annotations in the current note, including those hidden by search or filters.',
   '暂无当前笔记。': 'No current note.',
   '没有符合搜索或筛选条件的标注。': 'No annotations match the search or filters.',
   '当前笔记暂无标注。': 'This note has no annotations.',
